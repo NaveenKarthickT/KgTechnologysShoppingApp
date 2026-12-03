@@ -20,20 +20,58 @@ seller.get("/userexist" , (req,res) => {
     });
 });
 
-seller.post("/register" , (req,res)=>{
-    const name = req.body.username;
-    const email = req.body.email;
-    const pass=req.body.pass;
-    const buis=req.body.buis;
-    const ph=req.body.ph;
-    const sql="INSERT INTO dealers (name , email , password,business_name,phone) VALUES (?,?,?,?,?)"
-    db.query(sql,[name,email,pass,buis,ph],(err,result)=>{
-        if(err){
-            return res.status(500).json({msg : "registration failed"});
-        }
-        res.json({msg:"registrtion successfull"});
-    })
-}) 
+seller.post(
+    "/register",
+    upload.fields([
+        { name: "logo", maxCount: 1 },
+        { name: "profilePhoto", maxCount: 1 }
+    ]),
+    (req, res) => {
+
+        const name = req.body.username;
+        const email = req.body.email;
+        const pass = req.body.pass;
+        const buis = req.body.buis;
+        const ph = req.body.ph;
+
+        const logo = req.files["logo"]
+            ? req.files["logo"][0].filename
+            : null;
+
+        const profilePhoto = req.files["profilePhoto"]
+            ? req.files["profilePhoto"][0].filename
+            : null;
+
+        const sql = `
+            INSERT INTO dealers
+            (name, email, password, business_name, phone, business_logo, profile_photo)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
+        `;
+
+        db.query(
+            sql,
+            [name, email, pass, buis, ph, logo, profilePhoto],
+            (err, result) => {
+
+                if (err) {
+                    console.log(err);
+
+                    return res.status(500).json({
+                        msg: "registration failed"
+                    });
+                }
+
+                res.json({
+                    msg: "registration successful",
+                    business_logo: logo,
+                    profile_photo: profilePhoto
+                });
+
+            }
+        );
+
+    }
+);
 
 seller.get("/user" , (req,res) => {
     const email = req.query.email;
@@ -52,23 +90,187 @@ seller.get("/user" , (req,res) => {
 });
 
 
+/* ================= UPDATE SELLER PROFILE ================= */
 
-seller.get("/order" , (req,res) => {
-    const email = req.query.email;
-    console.log(email)
-    const sql = "select * from orders join products on orders.productname = products.name where products.seller_email=?";
-    
-    db.query(sql,[email],(err,result)=>{
-        
-        if(err){
-            return res.status(500).json({msg : "database connection failed"}); 
+/* ================= UPDATE SELLER PROFILE ================= */
+
+seller.post(
+    "/updateProfile",
+    upload.fields([
+        { name: "logo", maxCount: 1 },
+        { name: "profilePhoto", maxCount: 1 }
+    ]),
+    (req, res) => {
+
+        const email = req.body.email;
+        const businessName = req.body.business_name;
+        const phone = req.body.phone;
+
+        const newLogo = req.files?.logo
+            ? req.files.logo[0].filename
+            : null;
+
+        const newProfilePhoto = req.files?.profilePhoto
+            ? req.files.profilePhoto[0].filename
+            : null;
+
+        // Validate required fields
+        if (!email || !businessName || !phone) {
+            return res.status(400).json({
+                msg: "Please provide all required fields"
+            });
         }
-         
-        res.json(result);
-    });
-   
-});
 
+        // Update seller details
+        const sql = `
+            UPDATE dealers
+            SET
+                business_name = ?,
+                phone = ?,
+                business_logo = COALESCE(?, business_logo),
+                profile_photo = COALESCE(?, profile_photo)
+            WHERE email = ?
+        `;
+
+        db.query(
+            sql,
+            [
+                businessName,
+                phone,
+                newLogo,
+                newProfilePhoto,
+                email
+            ],
+            (err, result) => {
+
+                if (err) {
+                    console.log("Profile Update Error:", err);
+
+                    return res.status(500).json({
+                        msg: "Failed to update seller profile"
+                    });
+                }
+
+                // Fetch updated seller details
+                const selectSql = `
+                    SELECT name, email, business_name, phone,
+                           business_logo, profile_photo
+                    FROM dealers
+                    WHERE email = ?
+                `;
+
+                db.query(
+                    selectSql,
+                    [email],
+                    (selectErr, rows) => {
+
+                        if (selectErr) {
+                            console.log(selectErr);
+
+                            return res.status(500).json({
+                                msg: "Profile updated, but fetching details failed"
+                            });
+                        }
+
+                        if (rows.length === 0) {
+                            return res.status(404).json({
+                                msg: "Seller not found"
+                            });
+                        }
+
+                        res.json({
+                            msg: "Profile updated successfully",
+                            ...rows[0]
+                        });
+
+                    }
+                );
+
+            }
+        );
+
+    }
+);
+
+seller.post("/order", async (req, res) => {
+    const { email, products } = req.body;
+
+    if (!email || !Array.isArray(products) || products.length === 0) {
+        return res.status(400).json({
+            msg: "Email and products are required"
+        });
+    }
+
+    try {
+        for (const product of products) {
+
+            // 1. Insert the order
+            const orderResult = await new Promise((resolve, reject) => {
+                const sql = `
+                    INSERT INTO orders (email, productname, quantity)
+                    VALUES (?, ?, ?)
+                `;
+
+                db.query(
+                    sql,
+                    [email, product.name, product.quantity || 1],
+                    (err, result) => {
+                        if (err) reject(err);
+                        else resolve(result);
+                    }
+                );
+            });
+
+            const orderId = orderResult.insertId;
+
+            // 2. Find the seller of the product
+            const sellerResult = await new Promise((resolve, reject) => {
+                db.query(
+                    "SELECT seller_email FROM products WHERE name = ? LIMIT 1",
+                    [product.name],
+                    (err, result) => {
+                        if (err) reject(err);
+                        else resolve(result);
+                    }
+                );
+            });
+
+            if (sellerResult.length > 0) {
+                const sellerEmail = sellerResult[0].seller_email;
+
+                // 3. Create seller notification
+                db.query(
+                    `INSERT INTO notifications
+                    (email, order_id, product_name, status, message)
+                    VALUES (?, ?, ?, ?, ?)`,
+                    [
+                        sellerEmail,
+                        orderId,
+                        product.name,
+                        "Order Placed",
+                        `New order received for ${product.name}`
+                    ],
+                    (notificationErr) => {
+                        if (notificationErr) {
+                            console.error("Seller notification error:", notificationErr);
+                        }
+                    }
+                );
+            }
+        }
+
+        res.status(201).json({
+            msg: "Order placed successfully!"
+        });
+
+    } catch (err) {
+        console.error("Order error:", err);
+
+        res.status(500).json({
+            msg: "Failed to save order"
+        });
+    }
+});
 
 seller.get("/Filterorder",(req,res)=>{
     const email = req.query.email
