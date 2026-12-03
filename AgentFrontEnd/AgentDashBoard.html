@@ -1,53 +1,249 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-         <link
+
+    <link
         href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
         rel="stylesheet">
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0&icon_names=shopping_cart" />
+
+<link rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0">
+
     <link rel="stylesheet" href="AgentDashBoard.css">
-    <title>Agent-DashBoard</title>
+
+    <title>Agent Dashboard - Cheap-Buy</title>
+
+    <style>
+        .nav {
+            margin-left: 3px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background-color: aliceblue;
+            padding: 12px 25px;
+            flex-wrap: wrap;
+        }
+
+        .nav .logo h1 {
+            margin-bottom: 0;
+        }
+
+        .tags {
+            display: flex;
+            gap: 30px;
+            align-items: center;
+        }
+
+        .tags strong {
+            cursor: pointer;
+            padding: 10px;
+            transition: 0.2s;
+        }
+
+        /* .tags strong:hover {
+            color: #0d6efd !important;
+        }
+
+        .tags strong.active {
+            color: #0d6efd !important;
+            border-bottom: 3px solid #0d6efd;
+        } */
+
+        .profile-area {
+            position: relative;
+        }
+
+        .profile-btn {
+            border: none;
+            background: transparent;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+        }
+
+        .profile-menu {
+            display: none;
+            position: absolute;
+            right: 0;
+            top: 100%;
+            min-width: 220px;
+            background: white;
+            border: 1px solid #ddd;
+            border-radius: 10px;
+            padding: 15px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+            z-index: 1000;
+        }
+
+        .profile-menu.show {
+            display: block;
+        }
+
+        .section-page {
+            display: none;
+        }
+
+        .section-page.active {
+            display: block;
+        }
+
+        .item-card {
+            border-radius: 12px;
+        }
+
+        .item-image {
+            width: 130px;
+            height: 120px;
+            object-fit: contain;
+        }
+
+        .status-select {
+            cursor: pointer;
+        }
+
+        @media(max-width: 768px) {
+            .nav {
+                gap: 15px;
+            }
+
+            .tags {
+                gap: 5px;
+                flex-wrap: wrap;
+            }
+
+            .tags strong {
+                font-size: 14px;
+            }
+        }
+    </style>
 </head>
-<style>
-    .nav{
-        margin-left: 3px;
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        background-color: aliceblue;
-    }
-    .tags strong:hover{
-        cursor: pointer;
-    }
-</style>
+
 <body>
-    <div class="nav">
-        <div class="logo">
-            <h1> <span class="material-symbols-outlined">
-                    shopping_cart
-                </span>CHEAP-<span class="text-primary">BUY</span></h1>
-             <P class="text-secondary">Delivery Agent</P>
-        </div>
-        <div class="d-flex justify-content-between tags">
-            <strong class="text-secondary">Asigned Items :</strong>
-        </div>
-       <div>
-        
-       </div>
-    </div>
-    <div class="continer">
-        <hr>
-    </div>
-    <div class="container mt-4">
-    <h3>My Assigned Items</h3>
 
-    <div id="assigned-items" class="row g-3">
-        <p></p>
+    <!-- COMMON HEADER -->
+<!-- COMMON HEADER -->
+<div class="nav d-flex justify-content-between align-items-center">
+
+    <!-- LEFT SIDE: LOGO -->
+    <div class="logo">
+        <h1>🛒 CHEAP-<span class="text-primary">BUY</span></h1>
+        <p class="text-secondary mb-0">Delivery Agent</p>
     </div>
+
+    <!-- RIGHT SIDE: ALL NAVIGATION OPTIONS -->
+    <div class="nav-right">
+        <!-- THEME TOGGLE -->
+<button class="theme-toggle"
+        id="themeToggle"
+        onclick="toggleTheme()"
+        title="Toggle Dark/Bright Mode">
+    <span class="material-symbols-outlined" id="themeIcon">
+        dark_mode
+    </span>
+</button>
+        <!-- SECTIONS -->
+        <div class="tags">
+            <strong class="text-secondary active"
+                onclick="showSection('assigned-section', this)">
+                📦 Assigned Items
+            </strong>
+
+            <strong class="text-secondary"
+                onclick="showSection('picked-section', this)">
+                🛵 Picked Items
+                <span id="picked-count" class="badge bg-primary">0</span>
+            </strong>
+        </div>
+
+        <!-- AGENT NOTIFICATION BELL -->
+        <div class="agent-notification-wrapper" id="agentNotificationWrapper">
+
+            <div class="agent-notification-bell"
+                 id="agentNotificationBell"
+                 onclick="toggleAgentNotifications()">
+
+                <span class="material-symbols-outlined">notifications</span>
+
+                <span id="agentNotificationCount"
+                      class="agent-notification-count"
+                      style="display:none;">
+                    0
+                </span>
+            </div>
+
+            <!-- Notification Dropdown -->
+            <div class="agent-notification-dropdown"
+                 id="agentNotificationDropdown">
+
+                <div class="agent-notification-header">
+                    <strong>Notifications</strong>
+                </div>
+
+                <div id="agentNotificationList"
+                     class="agent-notification-list">
+                    <p class="no-agent-notifications">
+                        No new notifications
+                    </p>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- PROFILE -->
+        <div class="profile-area">
+            <button class="profile-btn" onclick="toggleProfile()">
+                👤 <strong id="profile-name">Agent</strong> 
+            </button>
+
+            <div class="profile-menu" id="profile-menu">
+                <h6 id="profile-fullname">Agent Name</h6>
+                <p class="text-secondary mb-1" id="profile-email">Email</p>
+                <p class="text-secondary mb-2" id="profile-business">Agency</p>
+                <hr>
+                <button class="btn btn-danger btn-sm w-100" onclick="logout()">
+                    Logout
+                </button>
+            </div>
+        </div>
+
+    </div>
+
 </div>
+    <hr>
 
-<script src="AgentDashBoard.js"></script>
+    <!-- ASSIGNED ITEMS SECTION -->
+    <div class="container mt-4 section-page active" id="assigned-section">
+
+        <h3>My Assigned Items</h3>
+        <p class="text-secondary">
+            Orders assigned to you. Pick an item to start the delivery.
+        </p>
+
+        <div id="assigned-items" class="row g-3">
+            <p>Loading assigned items...</p>
+        </div>
+
+    </div>
+
+    <!-- PICKED ITEMS SECTION -->
+    <div class="container mt-4 section-page" id="picked-section">
+
+        <h3>My Picked Items</h3>
+        <p class="text-secondary">
+            Track your picked orders and update delivery status.
+        </p>
+
+        <div id="picked-items" class="row g-3">
+            <p>No picked items yet.</p>
+        </div>
+
+    </div>
+
+    <script src="AgentDashBoard.js"></script>
+
 </body>
 </html>

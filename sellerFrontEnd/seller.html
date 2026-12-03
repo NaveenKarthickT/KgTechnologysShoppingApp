@@ -1,0 +1,438 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined" rel="stylesheet">
+
+    <title>Seller Dashboard</title>
+    <link rel="stylesheet" href="seller.css">
+</head>
+<body>
+
+<!-- =============== COMMON HEADER =============== -->
+
+<header class=" nav">
+    <div class="logo d-flex align-items-center">
+        <img id="business-logo" class="business-logo" src="" alt="Business Logo">
+        <h2 class="Buisness-Name" id="Buisness-Name"></h2>
+    </div>
+
+    <div class="nav-right d-flex align-items-center flex-wrap">
+
+        <span class="material-symbols-outlined theme-icon" id="darkModeBtn"
+              onclick="toggleDarkMode()">dark_mode</span>
+        <!-- SELLER NOTIFICATION BELL -->
+
+
+        <strong><span onclick="showSection('dashboard-section')">Dashboard</span></strong>
+        <strong><span onclick="showSection('add-product-section')">Add Products</span></strong>
+        <strong><span onclick="showSection('products-section')">View Products</span></strong>
+        <strong><span onclick="showSection('orders-section')">Order Details</span></strong>
+        <strong><span onclick="showSection('assigned-section')">Assigned Items</span></strong>
+        <strong><span onclick="showSection('report-section')">Report</span></strong>
+        <div class="seller-notification-wrapper" id="sellerNotificationWrapper">
+
+    <div class="seller-notification-bell" id="sellerNotificationBell"
+         onclick="toggleSellerNotifications()">
+
+        <span class="material-symbols-outlined">notifications</span>
+
+        <span id="sellerNotificationCount" class="seller-notification-count"
+              style="display:none;">0</span>
+    </div>
+
+    <!-- Notification Dropdown -->
+    <div class="seller-notification-dropdown" id="sellerNotificationDropdown">
+
+        <div class="seller-notification-header">
+            <strong>Notifications</strong>
+        </div>
+
+        <div id="sellerNotificationList" class="seller-notification-list">
+            <p class="no-seller-notifications">No new notifications</p>
+        </div>
+
+    </div>
+
+</div>
+        <div class="user-menu">
+            <div class="profile-button" id="sellerProfileBtn">
+                <span class="material-symbols-outlined" id="default-profile-icon">account_circle</span>
+                <img id="seller-profile-photo" src="" alt="Profile Photo" style="display:none;">
+                <span id="login-name" class="user-name"></span>
+            </div>
+
+            <div id="userPopup" class="user-popup">
+                <button onclick="openUpdateProfile()">Update Profile</button>
+                <button onclick="resetPassword()">Reset Password</button>
+                <button class="logout-btn" onclick="logout()">Logout</button>
+            </div>
+        </div>
+    </div>
+</header>
+
+<div class="container"><hr class="hr"></div>
+
+<!-- =============== DASHBOARD =============== -->
+
+<section class="seller-section active" id="dashboard-section">
+
+    <div class="container">
+        <h1 class="welcome-message">Welcome Back <span id="name"></span> !!!</h1>
+    </div>
+
+    <div class="container mt-4">
+        <div class="row g-4">
+            <div class="col-md-4">
+                <div class="card shadow-sm p-4">
+                    <h5>Daily Revenue</h5>
+                    <h3 id="dayRevenue">₹0</h3>
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="card shadow-sm p-4">
+                    <h5>Monthly Revenue</h5>
+                    <h3 id="MonthRevenue">₹0</h3>
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="card shadow-sm p-4">
+                    <h5>Yearly Revenue</h5>
+                    <h3 id="YearRevenue">₹0</h3>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="container mt-3">
+        <div class="row g-4">
+            <div class="col-md-4">
+                <div class="card shadow-sm p-3 stock-card" onclick="showOutOfStock()">
+                    <strong>Out of Stock</strong>
+                    <p class="alert mb-0">Unavailable products</p>
+                    <strong class="text-danger fs-3" id="oosCount">0</strong>
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="card shadow-sm p-3 stock-card" onclick="showLowStock()">
+                    <strong>Low Stock</strong>
+                    <p class="alert mb-0">Low stock alert</p>
+                    <strong class="text-warning fs-3" id="lowCount">0</strong>
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="card shadow-sm p-3 stock-card" onclick="showAvailable()">
+                    <strong>Available</strong>
+                    <p class="alert mb-0">Available products</p>
+                    <strong class="text-success fs-3" id="availCount">0</strong>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Stock Modal -->
+    <div id="outOfStockModal" class="custom-modal">
+        <div class="custom-modal-content">
+            <div class="d-flex justify-content-between align-items-center">
+                <h5 id="stockModalTitle">Stock Products</h5>
+                <button class="btn-close" onclick="closeOutOfStock()"></button>
+            </div>
+            <hr>
+
+            <div class="table-responsive">
+                <table class="table table-bordered table-hover">
+                    <thead>
+                        <tr>
+                            <th>S.No</th>
+                            <th>Product Id</th>
+                            <th>Product Name</th>
+                            <th>Price</th>
+                            <th id="option">Option</th>
+                        </tr>
+                    </thead>
+                    <tbody id="outOfStockTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts -->
+    <div class="container mt-5">
+        <div class="row g-4">
+            <div class="col-md-6">
+                <div class="card shadow p-3">
+                    <h4 class="text-secondary">📊 Sales Report</h4>
+                    <div class="chart-container"><canvas id="myChart"></canvas></div>
+                </div>
+            </div>
+
+            <div class="col-md-6">
+                <div class="card shadow p-3">
+                    <h4 class="text-secondary text-center">🏆 Top 3 Selling Products</h4>
+                    <div class="chart-container"><canvas id="topSellingChart"></canvas></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Top Selling Table -->
+    <div class="card shadow container mt-5">
+        <div class="card-header bg-primary text-white">
+            <h4>📊 Top Selling Products Report</h4>
+        </div>
+        <div class="card-body table-responsive">
+            <table class="table table-bordered table-hover text-center">
+                <thead class="table-dark">
+                    <tr><th>Rank</th><th>Product Name</th><th>Total Quantity Sold</th></tr>
+                </thead>
+                <tbody id="topSellingBody"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Product Report -->
+    <div class="card-header bg-primary text-white mt-5 container p-3">
+        <h4>📊 Product Wise Report</h4>
+    </div>
+    <div class="table-responsive container mt-3">
+        <table class="table table-bordered table-hover text-center">
+            <thead class="table-dark">
+                <tr><th>S.No</th><th>Product Name</th><th>Price</th><th>Availability</th></tr>
+            </thead>
+            <tbody id="ProductReort"></tbody>
+        </table>
+    </div>
+    <nav><ul class="pagination justify-content-center" id="pagination"></ul></nav>
+</section>
+
+<!-- =============== ADD PRODUCT =============== -->
+
+<section class="seller-section" id="add-product-section">
+    <div class="container mt-5 mb-5">
+        <div class="row justify-content-center">
+            <div class="col-12 col-sm-10 col-md-8 col-lg-6">
+                <div class="product-card">
+                    <div class="form-header">
+                        <h3>Add New Product</h3>
+                    </div>
+
+                    <form id="productForm">
+                        <div class="mb-3">
+                            <label for="productName" class="form-label">Product Name <span class="text-danger">*</span></label>
+                            <input type="text" id="productName" placeholder="Enter product name" class="form-control">
+                            <p class="text-danger error-msg" id="prod-errmsg"></p>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="price" class="form-label">Price <span class="text-danger">*</span></label>
+                            <input type="number" id="price" placeholder="Enter price" class="form-control" min="1">
+                            <p class="text-danger error-msg" id="price-errmsg"></p>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="description" class="form-label">Description <span class="text-danger">*</span></label>
+                            <textarea id="description" placeholder="Enter description" class="form-control" rows="4"></textarea>
+                            <p class="text-danger error-msg" id="des-errmsg"></p>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="discount" class="form-label">Discount (%)</label>
+                            <input type="number" id="discount" placeholder="Enter discount" class="form-control" min="0" max="100">
+                            <p class="text-danger error-msg" id="discount-err"></p>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="availQuan" class="form-label">Available Quantity <span class="text-danger">*</span></label>
+                            <input type="number" id="availQuan" placeholder="Enter quantity" class="form-control" min="1">
+                            <p class="text-danger error-msg" id="availQuantity-err"></p>
+                        </div>
+
+                        <div class="mb-4">
+                            <label for="image" class="form-label">Product Image <span class="text-danger">*</span></label>
+                            <input type="file" id="image" class="form-control" accept="image/*">
+                            <p class="text-danger error-msg" id="img-errmsg"></p>
+                        </div>
+
+                        <button type="button" class="btn btn-primary w-100" onclick="addproducts()">Add Product</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- =============== VIEW PRODUCTS =============== -->
+
+<section class="seller-section" id="products-section">
+    <div class="container mt-5">
+        <h3 class="text-secondary mb-3">Your Products</h3>
+        <div class="table-responsive">
+            <table class="table table-bordered text-center">
+                <thead>
+                    <tr><th>Image</th><th>Product Name</th><th>Price</th><th>Quantity</th><th>Availability</th><th>Edit</th></tr>
+                </thead>
+                <tbody id="product-table"></tbody>
+            </table>
+        </div>
+    </div>
+</section>
+
+<!-- =============== ORDER DETAILS =============== -->
+
+<section class="seller-section" id="orders-section">
+    <div class="container mt-4">
+        <h3 class="welcome-message mb-4">Recent Orders</h3>
+        <div class="row prod-rows" id="container">
+            <span id="err-msg" class="text-center text-danger">No Recent Orders</span>
+        </div>
+    </div>
+</section>
+
+<!-- =============== ASSIGNED ITEMS =============== -->
+
+<section class="seller-section" id="assigned-section">
+    <div class="container mt-5">
+        <h4 class="text-secondary">Assigned Items</h4>
+        <div class="table-responsive">
+            <table class="table table-bordered table-hover text-center">
+                <thead>
+                    <tr>
+                        <th>Order ID</th><th>Product Name</th><th>Agent Name</th>
+                        <th>Price</th><th>Address</th><th>Image</th><th>Edit/Status</th>
+                    </tr>
+                </thead>
+                <tbody id="assignedItemsTable"></tbody>
+            </table>
+        </div>
+    </div>
+</section>
+
+<!-- =============== REPORT =============== -->
+
+<section class="seller-section" id="report-section">
+    <div class="report container mt-4">
+        <h3 class="welcome-message">Order Report</h3>
+
+        <div class="filter mt-3">
+            <label for="Start-Date">Start Date:</label>
+            <input type="date" id="Start-Date">
+            <label for="End-Date" id="ed">End Date:</label>
+            <input type="date" id="End-Date">
+            <button class="btn btn-success" onclick="search()" id="btn">Search</button>
+        </div>
+        <hr>
+
+        <div id="report-content" class="table-responsive">
+            <table class="table table-bordered text-center">
+                <thead>
+                    <tr><th>Order ID</th><th>Product Name</th><th>Quantity</th><th>Price</th><th>Date</th></tr>
+                </thead>
+                <tbody id="filter-result"></tbody>
+            </table>
+        </div>
+        <span id="filter-err">No Matched Result !!</span>
+    </div>
+</section>
+
+<!-- =============== EDIT PRODUCT MODAL =============== -->
+
+<div class="blur-overlay" id="blur"></div>
+
+<div class="popup" id="popup">
+    <h4 class="text-secondary text-center">Edit Your Changes</h4>
+    <div class="proname">
+        <label>Product:</label><input type="text" id="editProductName">
+    </div>
+    <div class="price">
+        <label>Price:</label><input type="number" id="editPrice">
+    </div>
+    <div>
+        <label>Description:</label><input type="text" id="editDescription">
+    </div>
+    <div>
+        <label>Quantity:</label><input type="number" id="editQuantity" min="0">
+    </div>
+    <div class="text-center">
+        <button class="btn btn-secondary" onclick="back()">Cancel</button>
+        <button class="btn btn-primary ms-2" onclick="change()">Change</button>
+    </div>
+</div>
+
+<!-- =============== AGENT ASSIGN MODAL =============== -->
+
+<div id="chooseAgent">
+    <div class="content">
+        <strong class="text-secondary">Agent List</strong>
+        <span class="material-symbols-outlined close" onclick="closeAgentList()">close</span>
+    </div>
+    <label for="agent_names">Select Agent:</label>
+    <select id="agent_names"></select>
+    <button onclick="assign()" class="btn btn-primary w-100">Assign</button>
+</div>
+
+<!-- =============== UPDATE PROFILE MODAL =============== -->
+
+<div id="updateProfileModal" class="custom-modal">
+    <div class="custom-modal-content profile-modal-content">
+        <div class="d-flex justify-content-between align-items-center">
+            <h4>Update Profile</h4>
+            <button type="button" class="btn-close" onclick="closeUpdateProfile()"></button>
+        </div>
+        <hr>
+
+        <form id="updateProfileForm">
+            <div class="mb-3">
+                <label class="form-label">User Name</label>
+                <input type="text" id="updateUsername" class="form-control" disabled>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Email</label>
+                <input type="email" id="updateEmail" class="form-control" disabled>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Business Name</label>
+                <input type="text" id="updateBusinessName" class="form-control" required>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Phone Number</label>
+                <input type="tel" id="updatePhone" class="form-control" required>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Profile Photo</label>
+                <div class="text-center mb-2">
+                    <img id="updateProfilePhotoPreview" class="profile-update-preview" src="" style="display:none" alt="Profile Preview">
+                </div>
+                <input type="file" id="updateProfilePhoto" class="form-control" accept="image/*">
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Business Logo</label>
+                <div class="text-center mb-2">
+                    <img id="updateBusinessLogoPreview" class="logo-update-preview" src="" style="display:none" alt="Logo Preview">
+                </div>
+                <input type="file" id="updateBusinessLogo" class="form-control" accept="image/*">
+            </div>
+
+            <div id="profileUpdateMessage" class="mt-2"></div>
+
+            <div class="d-flex justify-content-end gap-2 mt-4">
+                <button type="button" class="btn btn-secondary" onclick="closeUpdateProfile()">Cancel</button>
+                <button type="submit" class="btn btn-primary">Save Changes</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="seller.js"></script>
+</body>
+</html>

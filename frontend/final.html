@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined&display=swap">
+    <link rel="stylesheet" href="final.css">
+
+    <title>Cheap-Buy</title>
+</head>
+<body>
+
+    <!-- MAIN NAVIGATION -->
+    <div class="nav d-flex justify-content-between align-items-center m-2">
+
+        <div>
+            <h1 id="pageHeading">Cheap - <span class="text-primary">Buy</span></h1>
+        </div>
+
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+            <span class="material-symbols-outlined dark-mode-btn"
+                  id="darkModeBtn"
+                  onclick="toggleDarkMode()">brightness_4</span>
+
+            <!-- NOTIFICATION BELL -->
+
+                        <button class="btn btn-primary" onclick="showProducts()" id="ContinueShopping">Continue Shopping</button>
+            <!-- <button class="btn btn-outline-secondary" onclick="window.location.href='orderPlaced.html'">
+                    My Orders
+                </button> -->
+
+            <a href="#" onclick="showWishlist(); return false;"
+               class="text-decoration-none d-flex align-items-center ms-3">
+                <!-- <span class="material-symbols-outlined text-danger">favorite</span> -->
+                <strong class="ms-1 cc">Wishlist</strong>
+            </a>
+
+            <a href="#" onclick="showCartSection(); return false;"
+               class="cart d-flex align-items-center text-decoration-none ms-3">
+                <!-- <span class="material-symbols-outlined me-1 text-primary">shopping_cart</span> -->
+                <strong class="ms-1 cc">Cart</strong>
+                <span class="count ms-1" id="count"></span>
+            </a>
+            <a href="#" onclick="showOrders(); return false;" class="text-decoration-none">
+               <strong class="cc">My Orders</strong>
+            </a>
+            <div class="notification-section">
+
+    <button id="notificationBell" onclick="toggleNotifications()">
+        <span class="material-symbols-outlined">notifications</span>
+        <span id="notificationBadge">0</span>
+    </button>
+
+    <div id="notificationPopup">
+
+        <h3>Notifications</h3>
+
+        <div id="notificationList">
+            <p>No new notifications</p>
+        </div>
+
+    </div>
+
+</div>
+            <div class="account-section">
+                <div class="account-profile" onclick="toggleAccountPopup()">
+                    <span class="material-symbols-outlined">account_circle</span>
+                    <img id="userProfilePhoto"
+     src="http://localhost:5000/profilePhotos/default.png"
+     class="user-profile-photo"
+     alt="Profile">
+                    <span id="username" class="text-secondary"></span>
+                </div>
+
+                <div class="account-popup" id="accountPopup">
+                    <h5>My Account</h5>
+                    <hr>
+                    <a class="account-option" onclick="resetPassword()">Reset Password</a>
+                    <a class="account-option" onclick="openProfileModal()">Profile Changes</a>
+                    <hr>
+                    <button class="account-option logout-option" onclick="logoutUser()">Logout</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <hr class="hr">
+    <!-- PRODUCT SECTION -->
+    <div class="container" id="productSection">
+
+    
+
+        <h3 class="mb-4">Search for Products !</h3>
+
+        <div class="container">
+            <div class="search text-start">
+                <span class="material-symbols-outlined m-2">search</span>
+                <input type="text" class="input" id="search" placeholder="Search products...">
+            </div>
+        </div>
+        <div class="container ms-5" id="recentlyViewedSection" style="display: none;">
+        <h2 class="mb-3">Recently Viewed Products :</h2>
+    
+        <div id="recentlyViewedProducts" class="row"></div>
+    </div>
+        <div class="row prod-rows mt-5" id="container"></div>
+    </div>
+
+    <!-- WISHLIST SECTION -->
+    <div class="container mt-4" id="wishlistSection" style="display:none;">
+
+        <!-- <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <h2>My <span class="text-danger">Wishlist</span></h2>
+            <button class="btn btn-primary" onclick="showProducts()">Continue Shopping</button>
+        </div> -->
+
+        <hr>
+        <div class="row mt-4" id="wishlistContainer"></div>
+    </div>
+
+    <!-- CART SECTION -->
+    <div class="container mt-4" id="cartSection" style="display:none;">
+
+        <!-- <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <h2>My <span class="text-primary">Cart</span></h2>
+
+            <div class="d-flex gap-2">
+                <button class="btn btn-outline-primary" onclick="showProducts()">
+                    Continue Shopping
+                </button>
+
+                <button class="btn btn-outline-secondary" onclick="window.location.href='orderPlaced.html'">
+                    My Orders
+                </button>
+            </div>
+        </div> -->
+
+        <hr>
+
+        <div id="cartContainer"></div>
+
+        <!-- DELIVERY ADDRESS FORM -->
+        <div class="delivery-address" id="add-address">
+
+            <h3>Delivery Address</h3>
+
+            <label for="fullname">Full Name</label>
+            <input type="text" id="fullname" placeholder="Enter your full name" required>
+
+            <label for="phone">Phone Number</label>
+            <input type="tel" id="phone" placeholder="Enter your phone number" maxlength="10" required>
+
+            <label for="address">House No. / Street Address</label>
+            <textarea id="address" placeholder="Enter your house number and street" required></textarea>
+
+            <label for="city">City</label>
+            <input type="text" id="city" placeholder="Enter your city" required>
+
+            <label for="pincode">PIN Code</label>
+            <input type="text" id="pincode" placeholder="Enter your PIN code" maxlength="6" required>
+
+            <button class="btn btn-success text-center mt-3"
+                    onclick="saveAddress()" id="saveaddbtn">Save</button>
+
+            <button class="btn btn-success mt-3"
+                    onclick="updateAddress()" id="updatebtn" style="display:none;">Update</button>
+
+            <button class="btn btn-danger mt-3" onclick="closee()">Close</button>
+        </div>
+
+        <!-- PRICE DETAILS -->
+        <div class="container Details p-4" id="Details">
+
+            <h3>Price Details (<span id="quantity"></span> Items)</h3>
+
+            <div class="d-flex justify-content-between">
+                <p class="text-secondary p">Product Price</p>
+                <p>:</p>
+                <p id="Product-price"></p>
+            </div>
+
+            <div class="d-flex justify-content-between">
+                <p class="text-success p">Total Saved</p>
+                <p>:</p>
+                <p id="totalDiscount"></p>
+            </div>
+
+            <div class="d-flex justify-content-between">
+                <h4>Order Total</h4>
+                <p>:</p>
+                <p id="order-total"></p>
+            </div>
+        </div>
+
+        <div class="text-center mt-4" id="pay-btn">
+            <button class="btn btn-success" onclick="payy()">Pay For Your Item</button>
+        </div>
+
+        <div class="empty-cart text-danger text-center" id="empty-cart">
+            <h4>No Items in Cart</h4>
+        </div>
+    </div>
+
+
+    <!-- MY ORDERS SECTION (from orderPlaced.html) -->
+    <div class="container mt-4" id="ordersSection" style="display:none;">
+        <h2 class="mb-4">My Orders</h2>
+        <div id="ordersList"></div>
+    </div>
+
+    <!-- Order Tracking Blur Overlay -->
+    <div class="blur" id="blur"></div>
+
+    <!-- Tracking Popup -->
+    <div class="tracking container" id="tracking">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h3 class="text-secondary mb-0"><strong>Tracking :</strong></h3>
+            <button class="btn-close" type="button" onclick="closeTracking()"></button>
+        </div>
+        <div class="card mb-4">
+            <h5 class="mb-4">Order Flow :</h5>
+            <div class="order-flow">
+                <span class="step" id="placed">🟢 Order Placed</span> →
+                <span class="step" id="shipped">🚚 Shipped</span> →
+                <span class="step" id="out">🚚 Out for Delivery</span> →
+                <span class="step" id="delivered">📦 Delivered</span>
+            </div>
+        </div>
+        <h5 class="text-secondary">Status : <span id="status" class="text-success"></span></h5>
+    </div>
+
+    <!-- COMMON MESSAGE BOX -->
+    <div class="msg-box" id="msg-box"></div>
+
+    <!-- PAYMENT POPUP -->
+    <div class="payment-popup container" id="payment-popup">
+
+        <div class="container d-flex justify-content-between align-items-center add-address">
+            <p id="payment-address-line"></p>
+            <button class="btn btn-success change" id="changebtn" onclick="changeAddress()">Change</button>
+        </div>
+
+        <div class="d-flex justify-content-between mb-3">
+            <p class="text-secondary">
+                <strong>Select Your Payment-Mode :</strong>
+            </p>
+
+            <button class="btn btn-danger" onclick="cloose()">
+                <span class="material-symbols-outlined">close</span>
+            </button>
+        </div>
+
+        <div class="d-flex justify-content-between p-5 cash">
+            <div id="amount"></div>
+
+            <div>
+                <strong>Cash on Delivery</strong>
+                <p class="text-secondary">Item will be delivered within next Week</p>
+                <p class="sav-msg-cash" id="sav-cash"></p>
+                <button class="btn btn-success" onclick="placeOrder()">Place Order</button>
+            </div>
+
+            <div>
+                <input type="radio" name="Payment-Mode" value="Cash">
+            </div>
+        </div>
+
+        <div class="d-flex justify-content-between mt-2 p-5 online">
+            <div>
+                <div id="online-amount"></div>
+                <div id="online-o" class="mt-2"></div>
+            </div>
+
+            <div>
+                <strong>Online Payment (G-pay, Paytm ...)</strong>
+                <p class="text-secondary">Item will be delivered within next Week</p>
+                <p class="sav-msg-online" id="sav-online"></p>
+                <button class="btn btn-success" type="button"
+                        onclick="showCartMessage('Online payment is not connected yet.', false)">
+                    Pay
+                </button>
+            </div>
+
+            <div>
+                <input type="radio" name="Payment-Mode" value="Online">
+            </div>
+        </div>
+    </div>
+
+    <div class="blur-overlay" id="blur-overlay"></div>
+
+    <!-- PRODUCT DETAILS POPUP -->
+    <div id="productModal" class="product-modal">
+        <div class="product-modal-content">
+            <span class="close-product-modal" onclick="closeProductModal()">&times;</span>
+            <div id="productDetails"></div>
+        </div>
+    </div>
+
+    <!-- PROFILE UPDATE POPUP -->
+    <div class="profile-modal" id="profileModal">
+        <div class="profile-modal-content">
+            <div class="profile-modal-scroll">
+
+                <span class="close-profile" onclick="closeProfileModal()">&times;</span>
+
+                <h3 class="text-center mb-4">My Profile</h3>
+
+                <form id="profileForm">
+
+                    <div class="mb-3">
+                        <label class="form-label">Username</label>
+                        <input type="text" id="profileUsername" class="form-control" disabled>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Email</label>
+                        <input type="email" id="profileEmail" class="form-control" disabled>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Full Name</label>
+                        <input type="text" id="profileFullname" class="form-control" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Phone Number</label>
+                        <input type="tel" id="profilePhone" class="form-control" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Address</label>
+                        <textarea id="profileAddress" class="form-control" rows="2" required></textarea>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">City</label>
+                        <input type="text" id="profileCity" class="form-control" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Pincode</label>
+                        <input type="text" id="profilePincode" class="form-control" maxlength="6" required>
+                    </div>
+
+                    <div id="profileMessage" class="mb-3"></div>
+
+                    <div class="d-flex justify-content-center gap-3">
+                        <button type="submit" class="btn btn-primary" id="updateProfileBtn">
+                            Update Profile
+                        </button>
+
+                        <button type="button" class="btn btn-secondary" onclick="closeProfileModal()">
+                            Cancel
+                        </button>
+                    </div>
+
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script src="./final.js"></script>
+</body>
+</html>

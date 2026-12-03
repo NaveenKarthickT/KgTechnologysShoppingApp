@@ -38,8 +38,10 @@ async function login(){
         if(data.password == pass){
             localStorage.setItem("businessName",data.business_name) 
             localStorage.setItem("email", data.email);
-            localStorage.setItem("name",data.name);
+            localStorage.setItem("name",data.fullname);
+            
             window.location.href="agentDashBoard.html";
+            
             
         }
         else{

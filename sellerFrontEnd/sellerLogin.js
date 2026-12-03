@@ -52,7 +52,9 @@ async function login(){
             localStorage.setItem("businessName",data.business_name) 
             localStorage.setItem("email", data.email);
             localStorage.setItem("name",data.name);
-            window.location.href="dashBoard.html";
+            localStorage.setItem("businessLogo", data.business_logo || "");
+            localStorage.setItem("profilePhoto", data.profile_photo || "");
+            window.location.href="seller.html";
             
         }
         else{
@@ -75,92 +77,136 @@ async function login(){
 
 async function register_suc() {
 
-    const username = document.getElementById("reg-name").value;
-    const email = document.getElementById("reg-email").value;
+    const username = document.getElementById("reg-name").value.trim();
+    const email = document.getElementById("reg-email").value.trim();
     const password = document.getElementById("reg-password").value;
     const confirm = document.getElementById("reg-confirm").value;
-    const buisnessName = document.getElementById("Buisness-Name").value;
-    const phone = document.getElementById("ph-no").value;
-    const errorMsg=document.getElementById("reg-error-msg")
-    if(username == "" || email == "" || password == "" || confirm == "" || buisnessName=="" || phone ==""){
-        register()
-        errorMsg.style.display="block"
-        errorMsg.textContent="! All the fields are required"
-        return
+    const buisnessName = document.getElementById("Buisness-Name").value.trim();
+    const phone = document.getElementById("ph-no").value.trim();
+    const logo = document.getElementById("business-logo").files[0];
+    const profilePhoto = document.getElementById("profile-photo").files[0];
+    const errorMsg = document.getElementById("reg-error-msg");
+
+    if (
+        username === "" ||
+        email === "" ||
+        password === "" ||
+        confirm === "" ||
+        buisnessName === "" ||
+        phone === "" ||
+        !logo ||
+        !profilePhoto
+    ) {
+        errorMsg.style.display = "block";
+        errorMsg.textContent = "! All fields including business logo and profile photo are required";
+        return;
     }
 
+    // Password validation
     let specialChars = "@#$%&*!1234567890";
 
     if (!([...specialChars].some(char => password.includes(char)))) {
-         errorMsg.textContent ="!Your Password is Weak"
-         errorMsg.style.display="block"
-        return 
-    }
-    if(password.length < 8){
-        errorMsg.textContent ="!Password should contain minimum of 8 character"
-        errorMsg.style.display="block"
-        return 
-    } 
-
-    if(password != confirm){
-         errorMsg.style.display="block"
-        errorMsg.textContent="Both password and confirm password should be same"
-    }
-    console.log(phone.length)
-
-    if(phone.length >10 || phone.length<10){
-        errorMsg.style.display="block"
-        errorMsg.textContent="!invalid mobile number"
+        errorMsg.style.display = "block";
+        errorMsg.textContent = "! Your password is weak";
+        return;
     }
 
-    const userpresent = await fetch("http://localhost:5000/seller/userexist");
-    
-    const data = await userpresent.json()
-    let visited = true
-    data.forEach(element => {
-        if (element.email == email){
-            visited = false;
-        }
-    });
-    if(!visited){
-        return alert("user already exists")
+    if (password.length < 8) {
+        errorMsg.style.display = "block";
+        errorMsg.textContent = "! Password should contain minimum 8 characters";
+        return;
     }
 
-    if (username != "" && email != "" && password != "" && confirm != "") {
-
-        if (password == confirm) {
-
-            const response = await fetch("http://localhost:5000/seller/register", {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json"
-                },
-                body: JSON.stringify({
-                    username: username,
-                    email: email,
-                    pass: password,
-                    buis:buisnessName,
-                    ph:phone
-                })
-            });
-
-            if (response.ok) {
-                alert("Registration Successful");
-                    login_page.style.display = "block";
-    register_page.style.display="none";
-     fpage.style.display="none";
-                
-            }
-
-        } else {
-           errorMsg.textContent="! Enter Same Password In Both Field"
-        }
-
-    } else {
-        alert("enter all details!!!");
+    if (password !== confirm) {
+        errorMsg.style.display = "block";
+        errorMsg.textContent = "! Both passwords should be the same";
+        return;
     }
+
+    if (phone.length !== 10 || !/^\d{10}$/.test(phone)) {
+        errorMsg.style.display = "block";
+        errorMsg.textContent = "! Invalid mobile number";
+        return;
+    }
+
+    if (!logo.type.startsWith("image/")) {
+        errorMsg.style.display = "block";
+        errorMsg.textContent = "! Please upload a valid image";
+        return;
+    }
+
+    if (logo.size > 2 * 1024 * 1024) {
+        errorMsg.style.display = "block";
+        errorMsg.textContent = "! Logo size should be less than 2MB";
+        return;
+    }
+    if (!profilePhoto.type.startsWith("image/")) {
+    errorMsg.style.display = "block";
+    errorMsg.textContent = "! Please upload a valid profile photo";
+    return;
 }
 
+if (profilePhoto.size > 2 * 1024 * 1024) {
+    errorMsg.style.display = "block";
+    errorMsg.textContent = "! Profile photo size should be less than 2MB";
+    return;
+}
+    // Check existing seller
+    const userpresent = await fetch("http://localhost:5000/seller/userexist");
+    const data = await userpresent.json();
+
+    const visited = !data.some(element => element.email === email);
+
+    if (!visited) {
+        errorMsg.style.display = "block";
+        errorMsg.textContent = "! User already exists";
+        return;
+    }
+
+    // Create FormData
+    const formData = new FormData();
+
+    formData.append("username", username);
+    formData.append("email", email);
+    formData.append("pass", password);
+    formData.append("buis", buisnessName);
+    formData.append("ph", phone);
+    formData.append("logo", logo);
+    formData.append("profilePhoto", profilePhoto);
+    // Register seller
+    const response = await fetch("http://localhost:5000/seller/register", {
+        method: "POST",
+        body: formData
+    });
+
+    const result = await response.json();
+
+    if (response.ok) {
+        errorMsg.style.display = "none";
+        alert("Registration Successful!");
+
+        login_page.style.display = "block";
+        register_page.style.display = "none";
+        fpage.style.display = "none";
+
+        // Clear registration fields
+        document.getElementById("reg-name").value = "";
+        document.getElementById("reg-email").value = "";
+        document.getElementById("reg-password").value = "";
+        document.getElementById("reg-confirm").value = "";
+        document.getElementById("Buisness-Name").value = "";
+        document.getElementById("ph-no").value = "";
+        document.getElementById("business-logo").value = "";
+        logoPreview.style.display = "none";
+        document.getElementById("profile-photo").value = "";
+profilePreview.style.display = "none";
+profilePreview.src = "";
+    }
+    else {
+        errorMsg.style.display = "block";
+        errorMsg.textContent = result.msg || "! Registration failed";
+    }
+}
 
 
 if (localStorage.getItem("openResetPassword") === "true") {
@@ -171,3 +217,31 @@ if (localStorage.getItem("openResetPassword") === "true") {
 
     localStorage.removeItem("openResetPassword");
 }
+const logoInput = document.getElementById("business-logo");
+const logoPreview = document.getElementById("logo-preview");
+
+logoInput.addEventListener("change", function () {
+
+    const file = this.files[0];
+
+    if (file) {
+        logoPreview.src = URL.createObjectURL(file);
+        logoPreview.style.display = "block";
+    }
+});
+
+// ================= PROFILE PHOTO PREVIEW =================
+
+const profileInput = document.getElementById("profile-photo");
+const profilePreview = document.getElementById("profile-preview");
+
+profileInput.addEventListener("change", function () {
+
+    const file = this.files[0];
+
+    if (file) {
+        profilePreview.src = URL.createObjectURL(file);
+        profilePreview.style.display = "block";
+    }
+
+});

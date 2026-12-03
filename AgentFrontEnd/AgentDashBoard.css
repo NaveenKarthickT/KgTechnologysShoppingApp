@@ -3,3 +3,475 @@
     font-weight: 800;
     letter-spacing: -0.3px;
 }
+/* ==========================================
+   AGENT NOTIFICATION BELL
+========================================== */
+
+.agent-notification-wrapper {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    margin: 0 12px;
+    z-index: 1000;
+}
+
+.agent-notification-bell {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+}
+
+.agent-notification-bell .material-symbols-outlined {
+    font-size: 28px;
+    color: #333;
+    transition: transform 0.2s ease;
+}
+
+.agent-notification-bell:hover .material-symbols-outlined {
+    transform: scale(1.1);
+}
+
+/* Notification count - right side */
+.agent-notification-count {
+    position: absolute;
+    top: -5px;
+    right: -12px;
+    min-width: 19px;
+    height: 19px;
+    padding: 0 5px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    font-size: 11px;
+    font-weight: bold;
+    color: #333;
+
+    background: linear-gradient(135deg, #ffe66d, #b8f5c2);
+    border-radius: 50px;
+    border: 1px solid rgba(255,255,255,0.7);
+}
+
+/* Notification dropdown */
+.agent-notification-dropdown {
+    position: absolute;
+    top: 40px;
+    right: -10px;
+
+    width: 340px;
+    max-width: 90vw;
+    max-height: 420px;
+
+    background: white;
+    color: #222;
+
+    border-radius: 12px;
+    box-shadow: 0 8px 25px rgba(0,0,0,0.2);
+
+    overflow: hidden;
+    display: none;
+}
+
+.agent-notification-dropdown.show {
+    display: block;
+}
+
+/* Dropdown heading */
+.agent-notification-header {
+    padding: 15px;
+    border-bottom: 1px solid #ddd;
+    background: #f8f9fa;
+}
+
+/* Notification list */
+.agent-notification-list {
+    max-height: 350px;
+    overflow-y: auto;
+}
+
+/* Notification item */
+.agent-notification-item {
+    padding: 13px 15px;
+    border-bottom: 1px solid #eee;
+
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+}
+
+.agent-notification-item:last-child {
+    border-bottom: none;
+}
+
+.agent-notification-item:hover {
+    background: #f7f9f7;
+}
+
+.agent-notification-item .notification-symbol {
+    font-size: 24px;
+    flex-shrink: 0;
+}
+
+.agent-notification-text {
+    flex: 1;
+    min-width: 0;
+}
+
+.agent-notification-text strong {
+    display: block;
+    font-size: 14px;
+    margin-bottom: 3px;
+}
+
+.agent-notification-text p {
+    margin: 0;
+    font-size: 13px;
+    color: #666;
+    overflow-wrap: anywhere;
+}
+
+.agent-notification-text small {
+    display: block;
+    color: #999;
+    margin-top: 5px;
+    font-size: 11px;
+}
+
+/* Empty notification */
+.no-agent-notifications {
+    padding: 25px 15px;
+    text-align: center;
+    color: #888;
+    margin: 0;
+}
+
+/* Dark mode */
+body.dark-mode .agent-notification-bell .material-symbols-outlined {
+    color: white;
+}
+
+body.dark-mode .agent-notification-dropdown {
+    background: #252525;
+    color: #f1f1f1;
+}
+
+body.dark-mode .agent-notification-header {
+    background: #303030;
+    border-bottom-color: #444;
+}
+
+body.dark-mode .agent-notification-item {
+    border-bottom-color: #3b3b3b;
+}
+
+body.dark-mode .agent-notification-item:hover {
+    background: #333;
+}
+
+body.dark-mode .agent-notification-text p {
+    color: #ccc;
+}
+
+body.dark-mode .agent-notification-text small {
+    color: #aaa;
+}
+
+/* Mobile */
+@media (max-width: 576px) {
+
+    .agent-notification-dropdown {
+        position: fixed;
+        top: 75px;
+        right: 10px;
+        width: 340px;
+        max-width: calc(100vw - 20px);
+    }
+
+}
+/* =========================================
+   NAVIGATION ALIGNMENT
+========================================= */
+
+.nav {
+    margin-left: 3px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background-color: aliceblue;
+    padding: 12px 25px;
+    flex-wrap: wrap;
+}
+
+/* Logo stays on the left */
+.nav .logo {
+    margin-right: auto;
+}
+
+.nav .logo h1 {
+    margin-bottom: 0;
+}
+
+/* All options stay on the right */
+.nav-right {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 25px;
+}
+
+/* Assigned and Picked Items */
+.tags {
+    display: flex;
+    gap: 20px;
+    align-items: center;
+}
+
+.tags strong {
+    cursor: pointer;
+    padding: 10px;
+    transition: 0.2s;
+}
+
+/* Notification */
+.agent-notification-wrapper {
+    position: relative;
+}
+
+/* Profile */
+.profile-area {
+    position: relative;
+}
+
+.profile-btn {
+    border: none;
+    background: transparent;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+}
+
+.profile-menu {
+    display: none;
+    position: absolute;
+    right: 0;
+    top: 100%;
+    min-width: 220px;
+    background: white;
+    border: 1px solid #ddd;
+    border-radius: 10px;
+    padding: 15px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+    z-index: 1000;
+}
+
+.profile-menu.show {
+    display: block;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+    .nav {
+        gap: 15px;
+    }
+
+    .nav-right {
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+
+    .tags {
+        gap: 5px;
+        flex-wrap: wrap;
+    }
+
+    .tags strong {
+        font-size: 14px;
+    }
+}
+
+/* ==========================================
+   DARK / BRIGHT MODE
+========================================== */
+
+/* Smooth theme transition */
+body,
+.nav,
+.card,
+.profile-menu,
+.agent-notification-dropdown,
+.agent-notification-header,
+input,
+select,
+button {
+    transition: background-color 0.25s ease,
+                color 0.25s ease,
+                border-color 0.25s ease;
+}
+
+/* Theme toggle button */
+.theme-toggle {
+    border: none;
+    background: transparent;
+    color: #333;
+    cursor: pointer;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    padding: 7px;
+    border-radius: 50%;
+}
+
+.theme-toggle:hover {
+    background: rgba(0, 0, 0, 0.08);
+}
+
+.theme-toggle .material-symbols-outlined {
+    font-size: 26px;
+}
+
+/* ==========================================
+   DARK MODE
+========================================== */
+
+body.dark-mode {
+    background-color: #181818;
+    color: #f1f1f1;
+}
+
+/* Navbar */
+body.dark-mode .nav {
+    background-color: #252525 !important;
+}
+
+body.dark-mode .nav .logo h1 {
+    color: #f1f1f1;
+}
+
+body.dark-mode .nav .logo p {
+    color: #aaa !important;
+}
+
+/* Navigation tags */
+body.dark-mode .tags strong {
+    color: #ccc !important;
+}
+
+body.dark-mode .tags strong.active {
+    color:white;
+}
+
+/* Theme button */
+body.dark-mode .theme-toggle {
+    color: #f1f1f1;
+}
+
+body.dark-mode .theme-toggle:hover {
+    background: rgba(255, 255, 255, 0.12);
+}
+
+/* Cards */
+body.dark-mode .card {
+    background-color: #252525;
+    color: #f1f1f1;
+    border-color: #444;
+}
+
+/* Card text */
+body.dark-mode .card p,
+body.dark-mode .card h5,
+body.dark-mode .card strong,
+body.dark-mode .card label {
+    color: #f1f1f1;
+}
+
+/* Horizontal lines */
+body.dark-mode hr {
+    border-color: #555;
+}
+
+/* Profile dropdown */
+body.dark-mode .profile-menu {
+    background-color: #252525;
+    color: #f1f1f1;
+    border-color: #444;
+}
+
+body.dark-mode .profile-menu .text-secondary {
+    color: #aaa !important;
+}
+
+/* Notification dropdown */
+body.dark-mode .agent-notification-dropdown {
+    background-color: #252525;
+    color: #f1f1f1;
+}
+
+body.dark-mode .agent-notification-header {
+    background-color: #303030;
+    color: #f1f1f1;
+    border-bottom-color: #444;
+}
+
+/* Form controls */
+body.dark-mode .form-select,
+body.dark-mode .form-control {
+    background-color: #333;
+    color: #f1f1f1;
+    border-color: #555;
+}
+
+body.dark-mode .form-select option {
+    background-color: #333;
+    color: #f1f1f1;
+}
+
+/* Placeholder / loading text */
+body.dark-mode .text-secondary {
+    color: #aaa !important;
+}
+
+/* Bootstrap alerts */
+body.dark-mode .alert-info {
+    background-color: #193343;
+    color: #cce5ff;
+    border-color: #28516f;
+}
+
+body.dark-mode .alert-danger {
+    background-color: #482323;
+    color: #ffd5d5;
+    border-color: #773c3c;
+}
+
+/* Badges remain visible */
+body.dark-mode .badge {
+    color: white;
+}
+body.dark-mode #profile-name{
+    color: white;
+}
+body.dark-mode .active{
+    color: white;
+}
+/* ==========================================
+   BRIGHT MODE (DEFAULT)
+========================================== */
+
+body:not(.dark-mode) {
+    background-color: #ffffff;
+    color: #212529;
+}
+
+body:not(.dark-mode) .nav {
+    background-color: aliceblue;
+}
+
+body:not(.dark-mode) .theme-toggle {
+    color: #333;
+}

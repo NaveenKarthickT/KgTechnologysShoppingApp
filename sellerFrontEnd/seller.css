@@ -1,0 +1,858 @@
+
+/* =============== GENERAL =============== */
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    padding: 0;
+    background: #f4f7fb;
+    color: #212529;
+    transition: background-color 0.3s, color 0.3s;
+}
+
+.nav {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+    margin-top: 10px;
+    min-height: 65px;
+}
+
+.logo {
+    display: flex;
+    align-items: center;
+}
+
+.nav-right {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.nav-right strong span {
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.nav-right strong span:hover {
+    color: #0d6efd !important;
+}
+
+.theme-icon {
+    cursor: pointer;
+    margin-right: 5px;
+}
+
+.hr {
+    border: 2px solid gray;
+}
+
+.Buisness-Name {
+    background: linear-gradient(135deg, #1a80e5, #2581c7);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    font-weight: 800;
+    letter-spacing: -0.3px;
+    margin-bottom: 0;
+}
+
+.welcome-message {
+    color: #0f2c4a;
+    font-size: 1.5rem;
+    font-weight: 700;
+    letter-spacing: -0.3px;
+}
+
+.card {
+    border: none;
+    border-radius: 12px;
+    transition: background-color 0.3s, color 0.3s;
+}
+
+.card h5 {
+    color: #666;
+    font-size: 16px;
+}
+
+.card h3 {
+    color: #198754;
+    font-weight: bold;
+    margin-top: 10px;
+}
+
+.stock-card {
+    cursor: pointer;
+}
+
+.stock-card:hover {
+    transform: translateY(-2px);
+}
+
+.alert {
+    color: #777;
+    margin: 0;
+    padding: 0;
+}
+
+.seller-section {
+    display: none;
+    width: 100%;
+}
+
+.seller-section.active {
+    display: block;
+}
+
+.chart-container {
+    height: 400px;
+    position: relative;
+}
+
+.business-logo {
+    width: 45px;
+    height: 45px;
+    object-fit: contain;
+    border-radius: 50%;
+    border: 1px solid #ddd;
+    background: white;
+    margin-right: 10px;
+    display: none;
+}
+
+/* =============== PRODUCT FORM =============== */
+
+.product-card {
+    background-color: white;
+    padding: 30px;
+    border-radius: 15px;
+    border: 1px solid #e9ecef;
+}
+
+.form-header {
+    margin-bottom: 25px;
+}
+
+.form-header h3 {
+    color: #1a3b5d;
+    font-weight: 700;
+    margin-bottom: 5px;
+}
+
+.form-label {
+    color: #555;
+    font-weight: 600;
+}
+
+.form-control {
+    background-color: #f8fafc;
+    border: 1px solid #dee2e6;
+    min-height: 45px;
+}
+
+.form-control:focus {
+    background-color: white;
+    border-color: #0d6efd;
+    box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.1);
+}
+
+textarea.form-control {
+    min-height: 110px;
+    resize: vertical;
+}
+
+.error-msg {
+    display: none;
+    font-size: 13px;
+    margin-top: 5px;
+    margin-bottom: 0;
+}
+
+/* =============== TABLES =============== */
+
+.table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+th,
+td {
+    border: 1px solid #dee2e6;
+    padding: 10px;
+    text-align: center;
+    vertical-align: middle;
+}
+
+.table img {
+    border-radius: 6px;
+}
+
+/* =============== ORDERS =============== */
+
+.prod-rows {
+    margin-bottom: 25px;
+}
+
+.prod-rows .col-md-3 {
+    display: flex;
+}
+
+.r-order {
+    border: 1px solid white;
+    padding: 5px;
+    border-radius: 20px;
+}
+
+.order-card {
+    width: 100%;
+    padding: 15px;
+    border: 1px solid #ddd;
+    border-radius: 10px;
+    text-align: center;
+    background: #f1f8fa;
+    margin-bottom: 15px;
+}
+
+.order-card img {
+    width: 100%;
+    height: 200px;
+    object-fit: cover;
+    object-position: center;
+    border-radius: 8px;
+    display: block;
+    margin-bottom: 12px;
+}
+
+/* =============== REPORT =============== */
+
+.report {
+    width: 100%;
+}
+
+.filter {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+#End-Date,
+#ed {
+    display: none;
+}
+
+#report-content {
+    display: none;
+}
+
+#filter-err {
+    display: block;
+}
+
+#err-msg {
+    display: none;
+}
+
+/* =============== EDIT POPUP =============== */
+
+.whole-body {
+    position: relative;
+    min-height: 100vh;
+}
+
+.blur-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.3);
+    backdrop-filter: blur(5px);
+    z-index: 1500;
+}
+
+.popup {
+    display: none;
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 600px;
+    max-width: 95%;
+    padding: 20px;
+    background: white;
+    border-radius: 15px;
+    z-index: 1600;
+}
+
+.popup div {
+    margin-top: 5px;
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.popup label {
+    display: inline-block;
+    width: 120px;
+}
+
+.popup input {
+    width: 400px;
+    margin-bottom: 15px;
+    box-sizing: border-box;
+}
+
+.popup h2 {
+    text-align: center;
+}
+
+/* =============== AGENT POPUP =============== */
+
+#chooseAgent {
+    display: none;
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 350px;
+    max-width: 90%;
+    padding: 20px;
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 5px 20px rgba(0, 0, 0, 0.2);
+    z-index: 1600;
+}
+
+#chooseAgent .content {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 15px;
+}
+
+#agent_names {
+    width: 100%;
+    padding: 8px;
+    margin: 10px 0;
+}
+
+.close:hover {
+    cursor: pointer;
+}
+
+/* =============== MODALS =============== */
+
+.custom-modal {
+    display: none;
+    position: fixed;
+    z-index: 1700;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0, 0, 0, 0.5);
+    align-items: center;
+    justify-content: center;
+}
+
+.custom-modal-content {
+    background-color: white;
+    width: 600px;
+    max-width: 90%;
+    max-height: 80vh;
+    overflow-y: auto;
+    padding: 25px;
+    border-radius: 12px;
+}
+
+.profile-modal-content {
+    width: 100%;
+    max-width: 550px;
+    max-height: 90vh;
+    overflow-y: auto;
+    background: white;
+    border-radius: 15px;
+    padding: 25px;
+}
+
+.profile-update-preview {
+    width: 120px;
+    height: 120px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2px solid #dee2e6;
+}
+
+.logo-update-preview {
+    width: 140px;
+    height: 100px;
+    object-fit: contain;
+    border: 1px solid #dee2e6;
+    border-radius: 10px;
+    padding: 5px;
+}
+
+#updateUsername:disabled,
+#updateEmail:disabled {
+    background-color: #e9ecef;
+    cursor: not-allowed;
+}
+
+/* =============== PROFILE MENU =============== */
+
+.user-menu {
+    position: relative;
+    display: inline-block;
+    margin-left: 8px;
+}
+
+.profile-button {
+    display: flex;
+    align-items: center;
+    cursor: pointer;
+    gap: 5px;
+}
+
+.user-name {
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.profile-icon-wrapper {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+}
+
+.profile-button img {
+    width: 38px;
+    height: 38px;
+    object-fit: cover;
+    border-radius: 50%;
+}
+
+.profile-button .material-symbols-outlined {
+    font-size: 38px;
+    cursor: pointer;
+}
+
+.user-popup {
+    display: none;
+    position: absolute;
+    top: 45px;
+    right: 0;
+    min-width: 180px;
+    background-color: white;
+    border-radius: 8px;
+    padding: 8px;
+    box-shadow: 0 5px 20px rgba(0, 0, 0, 0.15);
+    z-index: 1800;
+}
+
+.user-popup.show {
+    display: block;
+}
+
+.user-popup button {
+    width: 100%;
+    border: none;
+    background: transparent;
+    padding: 10px 12px;
+    text-align: left;
+    cursor: pointer;
+    border-radius: 5px;
+}
+
+.user-popup button:hover {
+    background-color: #f1f1f1;
+}
+
+.logout-btn {
+    color: red;
+}
+
+/* =============== DARK MODE =============== */
+
+body.dark-mode {
+    background-color: #121212;
+    color: white;
+}
+
+body.dark-mode .nav {
+    background-color: #121212;
+}
+
+body.dark-mode .nav-right span {
+    color: #e0e0e0 !important;
+}
+
+body.dark-mode .hr {
+    border-color: #555;
+}
+
+body.dark-mode .welcome-message {
+    color: white;
+}
+
+body.dark-mode .card,
+body.dark-mode .dashboard-card {
+    background-color: #1e1e1e;
+    color: white;
+}
+
+body.dark-mode .card h5 {
+    color: #ddd;
+}
+
+body.dark-mode .card h3 {
+    color: #5bd18a;
+}
+
+body.dark-mode .alert {
+    color: white !important;
+}
+
+body.dark-mode table,
+body.dark-mode .table {
+    background-color: #1e1e1e;
+    color: white;
+}
+
+body.dark-mode table th,
+body.dark-mode .table th {
+    background-color: #2a2a2a;
+    color: white;
+}
+
+body.dark-mode table td,
+body.dark-mode .table td {
+    background-color: #1e1e1e;
+    color: white;
+}
+
+body.dark-mode .table th,
+body.dark-mode .table td {
+    border-color: #555;
+}
+
+body.dark-mode .product-card,
+body.dark-mode .order-card {
+    background-color: #1e1e1e;
+    border-color: #333;
+    color: white;
+}
+
+body.dark-mode .form-control,
+body.dark-mode input[type="date"],
+body.dark-mode input[type="text"],
+body.dark-mode input[type="number"],
+body.dark-mode textarea,
+body.dark-mode select {
+    background-color: #2a2a2a;
+    color: white;
+    border-color: #555;
+}
+
+body.dark-mode .form-control::placeholder {
+    color: #aaa;
+}
+
+body.dark-mode .form-control:focus {
+    background-color: #333;
+    color: white;
+    border-color: #0d6efd;
+}
+
+body.dark-mode input[type="file"] {
+    color: #e0e0e0;
+}
+
+body.dark-mode .form-label {
+    color: #e0e0e0;
+}
+
+body.dark-mode .form-header h3 {
+    color: white;
+}
+
+body.dark-mode .popup,
+body.dark-mode #popup,
+body.dark-mode #chooseAgent,
+body.dark-mode .custom-modal-content,
+body.dark-mode .profile-modal-content {
+    background-color: #1e1e1e;
+    color: white;
+}
+
+body.dark-mode .blur-overlay {
+    background: rgba(0, 0, 0, 0.5);
+}
+
+body.dark-mode .user-popup {
+    background-color: #1e1e1e;
+    color: white;
+}
+
+body.dark-mode .user-popup button {
+    color: white;
+}
+
+body.dark-mode .user-popup button:hover {
+    background-color: #333;
+}
+
+body.dark-mode .user-popup .logout-btn {
+    color: #ff5252;
+}
+
+body.dark-mode #updateUsername:disabled,
+body.dark-mode #updateEmail:disabled {
+    background-color: #3a3a3a;
+    color: #bbbbbb;
+}
+
+body.dark-mode .profile-modal-content .form-control {
+    color: inherit;
+    border-color: #555;
+}
+
+body.dark-mode .profile-modal-content .form-control:disabled {
+    color: #bbbbbb;
+}
+
+/* =============== RESPONSIVE =============== */
+
+@media (max-width: 992px) {
+    .nav {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .nav-right {
+        width: 100%;
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+
+    .nav-right strong {
+        margin-left: 0 !important;
+    }
+}
+
+@media (max-width: 576px) {
+    .filter {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .filter input,
+    .filter button {
+        width: 100%;
+    }
+
+    .popup div {
+        flex-direction: column;
+    }
+
+    .popup label,
+    .popup input {
+        width: 100%;
+    }
+
+    .custom-modal-content {
+        padding: 15px;
+    }
+
+    .chart-container {
+        height: 300px;
+    }
+}
+/* =========================================
+   SELLER NOTIFICATION BELL
+========================================= */
+
+.seller-notification-wrapper {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    margin: 0 12px;
+    z-index: 1000;
+}
+
+.seller-notification-bell {
+    position: relative;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.seller-notification-bell .material-symbols-outlined {
+    font-size: 28px;
+    color: inherit;
+    transition: transform 0.2s ease;
+}
+
+.seller-notification-bell:hover .material-symbols-outlined {
+    transform: scale(1.1);
+}
+
+/* Count badge - on the right side */
+.seller-notification-count {
+    position: absolute;
+    top: -5px;
+    right: -12px;
+
+    min-width: 19px;
+    height: 19px;
+    padding: 0 5px;
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    font-size: 11px;
+    font-weight: bold;
+    color: #dfdddc;
+
+    background: linear-gradient(135deg, #ffe66d, #b8f5c2);
+    border-radius: 50px;
+    border: 1px solid rgba(255, 255, 255, 0.7);
+}
+
+/* Dropdown */
+.seller-notification-dropdown {
+    position: absolute;
+    top: 40px;
+    right: -10px;
+
+    width: 340px;
+    max-width: 90vw;
+    max-height: 420px;
+
+    background: #ffffff;
+    color: #222;
+    border-radius: 12px;
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.2);
+
+    overflow: hidden;
+    display: none;
+}
+
+.seller-notification-dropdown.show {
+    display: block;
+}
+
+.seller-notification-header {
+    padding: 15px;
+    border-bottom: 1px solid #ddd;
+    background: #f8f9fa;
+}
+
+.seller-notification-list {
+    max-height: 350px;
+    overflow-y: auto;
+}
+
+/* Individual notification */
+.seller-notification-item {
+    padding: 13px 15px;
+    border-bottom: 1px solid #eeeeee;
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+}
+
+.seller-notification-item:last-child {
+    border-bottom: none;
+}
+
+.seller-notification-item:hover {
+    background: #f7f9f7;
+}
+
+.seller-notification-item .notification-symbol {
+    font-size: 24px;
+    flex-shrink: 0;
+}
+
+.seller-notification-text {
+    flex: 1;
+    min-width: 0;
+}
+
+.seller-notification-text strong {
+    display: block;
+    font-size: 14px;
+    margin-bottom: 3px;
+}
+
+.seller-notification-text p {
+    margin: 0;
+    font-size: 13px;
+    color: #666;
+    overflow-wrap: anywhere;
+}
+
+.seller-notification-text small {
+    display: block;
+    color: #999;
+    margin-top: 5px;
+    font-size: 11px;
+}
+
+.no-seller-notifications {
+    padding: 25px 15px;
+    text-align: center;
+    color: #888;
+    margin: 0;
+}
+
+/* Dark mode */
+body.dark-mode .seller-notification-dropdown {
+    background: #252525;
+    color: #f1f1f1;
+}
+
+body.dark-mode .seller-notification-header {
+    background: #303030;
+    border-bottom-color: #444;
+}
+
+body.dark-mode .seller-notification-item {
+    border-bottom-color: #3b3b3b;
+}
+
+body.dark-mode .seller-notification-item:hover {
+    background: #333333;
+}
+
+body.dark-mode .seller-notification-text p {
+    color: #cccccc;
+}
+
+body.dark-mode .seller-notification-text small {
+    color: #aaaaaa;
+}
+body .dark-mode .seller-notification-count{
+    color: black;
+}
+
+/* Mobile */
+@media (max-width: 576px) {
+    .seller-notification-dropdown {
+        position: fixed;
+        top: 75px;
+        right: 10px;
+        width: 340px;
+        max-width: calc(100vw - 20px);
+    }
+}

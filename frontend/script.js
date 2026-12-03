@@ -28,7 +28,8 @@ async function login(){
         if(data.password == pass){
             localStorage.setItem("username",data.names) 
             localStorage.setItem("email", data.email);
-            window.location.href="login.html";
+            localStorage.setItem("profilePhoto", data.profile_photo || "");
+            window.location.href="final.html";
         }
         else{
             errorMsg.style.display="block"
@@ -55,76 +56,92 @@ async function register_suc() {
     const email = document.getElementById("reg-email").value;
     const password = document.getElementById("reg-password").value;
     const confirm = document.getElementById("reg-confirm").value;
-    const errorMsg=document.getElementById("reg-error-msg")
-    if(username == "" || email == "" || password == "" || confirm == ""){
-        register()
-        errorMsg.style.display="block"
-        errorMsg.textContent="! All the fields are required"
-        return
+    const photo = document.getElementById("reg-photo").files[0];
+    const errorMsg = document.getElementById("reg-error-msg");
+
+    if (username == "" || email == "" || password == "" || confirm == "") {
+        register();
+        errorMsg.style.display = "block";
+        errorMsg.textContent = "! All the fields are required";
+        return;
     }
-       let specialChars = "@#$%&*!1234567890";
+
+    let specialChars = "@#$%&*!1234567890";
 
     if (!([...specialChars].some(char => password.includes(char)))) {
-         errorMsg.textContent ="!Your Password is Weak"
-         errorMsg.style.display="block"
-        return 
+        errorMsg.textContent = "!Your Password is Weak";
+        errorMsg.style.display = "block";
+        return;
     }
-    if (!(email.includes("@") && email.includes("."))) {
-        errorMsg.textContent ="!invalid email"
-        errorMsg.style.display="block"
-        return 
-}
-    if(password.length < 8){
-        errorMsg.textContent ="!Password should contain minimum of 8 character"
-        errorMsg.style.display="block"
-        return 
-    } 
 
-    if(password != confirm){
-         errorMsg.style.display="block"
-        errorMsg.textContent="Both password and confirm password should be same"
+    if (!(email.includes("@") && email.includes("."))) {
+        errorMsg.textContent = "!invalid email";
+        errorMsg.style.display = "block";
+        return;
+    }
+
+    if (password.length < 8) {
+        errorMsg.textContent = "!Password should contain minimum of 8 character";
+        errorMsg.style.display = "block";
+        return;
+    }
+
+    if (password != confirm) {
+        errorMsg.style.display = "block";
+        errorMsg.textContent = "Both password and confirm password should be same";
+        return;
     }
 
     const userpresent = await fetch("http://localhost:5000/userexist");
-    
-    const data = await userpresent.json()
-    let visited = true
+
+    const data = await userpresent.json();
+
+    let visited = true;
+
     data.forEach(element => {
-        if (element.email == email){
+        if (element.email == email) {
             visited = false;
         }
     });
-    if(!visited){
-        return alert("user already exists")
+
+    if (!visited) {
+        return alert("user already exists");
     }
 
     if (username != "" && email != "" && password != "" && confirm != "") {
 
         if (password == confirm) {
 
+            const formData = new FormData();
+
+            formData.append("username", username);
+            formData.append("email", email);
+            formData.append("pass", password);
+            formData.append("cartCount", 0);
+
+            if (photo) {
+                formData.append("profilePhoto", photo);
+            }
+
             const response = await fetch("http://localhost:5000/register", {
                 method: "POST",
-                headers: {
-                    "Content-Type": "application/json"
-                },
-                body: JSON.stringify({
-                    username: username,
-                    email: email,
-                    pass: password,
-                    cartCount:0
-                })
+                body: formData
             });
+
+            const result = await response.json();
 
             if (response.ok) {
                 alert("Registration Successful");
-                    login_page.style.display = "block";
-    register_page.style.display="none";
-     fpage.style.display="none";
-                
+
+                login_page.style.display = "block";
+                register_page.style.display = "none";
+                fpage.style.display = "none";
+            } else {
+                alert(result.msg || "Registration failed");
             }
 
         } else {
-           errorMsg.textContent="! Enter Same Password In Both Field"
+            errorMsg.textContent = "! Enter Same Password In Both Field";
         }
 
     } else {
@@ -195,3 +212,11 @@ function adminLoginsuc(){
     }
 }
 
+if (localStorage.getItem("openResetPassword") === "true") {
+
+    login_page.style.display = "none";
+    register_page.style.display = "none";
+    fpage.style.display = "block";
+
+    localStorage.removeItem("openResetPassword");
+}
