@@ -1,6 +1,6 @@
 import express from "express";
 import cors from "cors";
-import db from "./db.js";
+import db, { dbMeta } from "./db.js";
 import multer from "multer";
 import seller from "./seller.js";
 import agent from "./Agent.js";
@@ -1893,10 +1893,11 @@ app.get('/health', (req, res) => {
             return res.status(500).json({
                 ok: false,
                 db: "disconnected",
-                error: err.code || err.message || "Connection failed"
+                error: err.code || err.message || "Connection failed",
+                target: dbMeta
             });
         }
-        res.json({ ok: true, db: "connected" });
+        res.json({ ok: true, db: "connected", target: dbMeta });
     });
 });
 
