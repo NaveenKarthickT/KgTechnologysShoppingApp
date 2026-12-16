@@ -11,14 +11,12 @@ agent.use(express.json());
 const upload = multer({ dest: "images/" });
 
 agent.get("/allUser",(req,res)=>{
-    const sql = "select fullname from agents"
+    const sql = "SELECT fullname FROM agents WHERE COALESCE(approval_status, 'approved') = 'approved'"
     db.query(sql,(err,result)=>{
         if(err){
-            res.status(500).json(
-                {
-                    msg : "error in retrieving agents"
-                }
-            )
+            return res.status(500).json({
+                msg : "error in retrieving agents"
+            });
         }
         if (result.length === 0) {
              return res.status(404).json({ msg: "agent not found" })
@@ -29,11 +27,28 @@ agent.get("/allUser",(req,res)=>{
     })
 })
 
+agent.post("/forgetpass", (req, res) => {
+    const { newpass, uname } = req.body;
+    if (!newpass || !uname) {
+        return res.status(400).json({ msg: "Email and new password are required" });
+    }
+    const sql = "UPDATE agents SET password = ? WHERE email = ?";
+    db.query(sql, [newpass, uname], (err, result) => {
+        if (err) {
+            return res.status(500).json({ msg: "db failed" });
+        }
+        if (result.affectedRows === 0) {
+            return res.status(404).json({ msg: "email id not matched.enter a valid email" });
+        }
+        res.json({ msg: "password changed successfully!" });
+    });
+});
+
 agent.get("/user" , (req,res) => {
     const email = req.query.email;
 
-    const sql = " select * from agents where email = ?";
-    db.query(sql,[email],(err,result)=>{
+    const sql = "SELECT * FROM agents WHERE email = ? OR phone = ? LIMIT 1";
+    db.query(sql,[email, email],(err,result)=>{
         
         if(err){
             return res.status(500).json({msg : "database connection failed"}); 
@@ -65,12 +80,12 @@ agent.post("/register" , (req,res)=>{
     const pass=req.body.pass;
    
     const ph=req.body.ph;
-    const sql="INSERT INTO agents (fullname , email , password,phone) VALUES (?,?,?,?)"
+    const sql="INSERT INTO agents (fullname , email , password, phone, approval_status) VALUES (?,?,?,?,'pending')"
     db.query(sql,[name,email,pass,ph],(err,result)=>{
         if(err){
             return res.status(500).json({msg : "registration failed"});
         }
-        res.json({msg:"registrtion successfull"});
+        res.json({msg:"Registration submitted! Waiting for admin approval."});
     })
 }) 
 
@@ -282,16 +297,35 @@ agent.get("/myAssignedItems", (req, res) => {
 
     const sql = `
         SELECT
-            order_id,
-            product_name,
-            agent_name,
-            address,
-            prod_path,
-            COALESCE(delivery_status, 'Assigned') AS delivery_status,
-            picked_at,
-            status_updated_at
+            assigneditems.order_id,
+            assigneditems.product_name,
+            assigneditems.agent_name,
+            assigneditems.address,
+            assigneditems.prod_path,
+            COALESCE(assigneditems.delivery_status, 'Assigned') AS delivery_status,
+            assigneditems.picked_at,
+            assigneditems.status_updated_at,
+            COALESCE(NULLIF(assigneditems.return_reason, ''), orders.return_reason) AS return_reason,
+            COALESCE(NULLIF(assigneditems.expected_delivery, ''), orders.expected_delivery) AS expected_delivery,
+            COALESCE(addr.fullname, users.names, orders.email) AS customer_name,
+            addr.phone AS customer_phone,
+            addr.city AS customer_city,
+            addr.pincode AS customer_pincode
         FROM assigneditems
-        WHERE LOWER(TRIM(agent_name)) = LOWER(TRIM(?))
+        LEFT JOIN orders
+            ON orders.id = assigneditems.order_id
+        LEFT JOIN users
+            ON users.email = orders.email OR users.phone = orders.email
+        LEFT JOIN addresses addr
+            ON addr.id = COALESCE(
+                orders.address_id,
+                (
+                    SELECT MAX(a2.id)
+                    FROM addresses a2
+                    WHERE a2.email = orders.email
+                )
+            )
+        WHERE LOWER(TRIM(assigneditems.agent_name)) = LOWER(TRIM(?))
     `;
 
     db.query(sql, [agentName], (err, result) => {
@@ -326,6 +360,7 @@ agent.get("/myAssignedItems", (req, res) => {
 agent.post("/pickItem", (req, res) => {
 
     const { order_id, product_name, agent_name } = req.body;
+    const expectedDelivery = String(req.body.expected_delivery || req.body.expectedDelivery || "").trim().slice(0, 120);
 
     if (!order_id || !product_name || !agent_name) {
         return res.status(400).json({
@@ -333,10 +368,17 @@ agent.post("/pickItem", (req, res) => {
         });
     }
 
-    // 1. Update assigned item status
+    if (!expectedDelivery) {
+        return res.status(400).json({
+            msg: "Expected delivery details are required when picking an item"
+        });
+    }
+
+    // 1. Update assigned item status + expected delivery
     const sql = `
         UPDATE assigneditems
         SET delivery_status = 'Out for Delivery',
+            expected_delivery = ?,
             picked_at = NOW(),
             status_updated_at = NOW()
         WHERE order_id = ?
@@ -345,7 +387,7 @@ agent.post("/pickItem", (req, res) => {
           AND COALESCE(delivery_status, 'Assigned') = 'Assigned'
     `;
 
-    db.query(sql, [order_id, product_name, agent_name], (err, result) => {
+    db.query(sql, [expectedDelivery, order_id, product_name, agent_name], (err, result) => {
 
         if (err) {
             console.error("Pick Item DB Error:", err);
@@ -362,14 +404,15 @@ agent.post("/pickItem", (req, res) => {
             });
         }
 
-        // 2. Update customer order status
+        // 2. Update customer order status + expected delivery
         const orderSql = `
             UPDATE orders
-            SET status = 'out for delivery'
+            SET status = 'out for delivery',
+                expected_delivery = ?
             WHERE id = ?
         `;
 
-        db.query(orderSql, [order_id], (orderErr) => {
+        db.query(orderSql, [expectedDelivery, order_id], (orderErr) => {
 
             if (orderErr) {
                 console.error("Order status update error:", orderErr);
@@ -400,7 +443,7 @@ agent.post("/pickItem", (req, res) => {
             `;
 
             const notificationMessage =
-                `${product_name} is now Out for Delivery!`;
+                `${product_name} is now Out for Delivery! Expected delivery: ${expectedDelivery}`;
 
             db.query(
                 notificationSql,
@@ -413,7 +456,8 @@ agent.post("/pickItem", (req, res) => {
 
                     return res.status(200).json({
                         msg: "Item picked successfully",
-                        status: "Out for Delivery"
+                        status: "Out for Delivery",
+                        expected_delivery: expectedDelivery
                     });
 
                 }

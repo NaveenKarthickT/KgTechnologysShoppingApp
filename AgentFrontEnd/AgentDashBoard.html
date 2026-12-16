@@ -1,246 +1,260 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <link
-        href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
-        rel="stylesheet">
-
-<link rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0">
-
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="AgentDashBoard.css">
 
-    <title>Agent Dashboard - Cheap-Buy</title>
-
-    <style>
-        .nav {
-            margin-left: 3px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            background-color: aliceblue;
-            padding: 12px 25px;
-            flex-wrap: wrap;
-        }
-
-        .nav .logo h1 {
-            margin-bottom: 0;
-        }
-
-        .tags {
-            display: flex;
-            gap: 30px;
-            align-items: center;
-        }
-
-        .tags strong {
-            cursor: pointer;
-            padding: 10px;
-            transition: 0.2s;
-        }
-
-        /* .tags strong:hover {
-            color: #0d6efd !important;
-        }
-
-        .tags strong.active {
-            color: #0d6efd !important;
-            border-bottom: 3px solid #0d6efd;
-        } */
-
-        .profile-area {
-            position: relative;
-        }
-
-        .profile-btn {
-            border: none;
-            background: transparent;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            cursor: pointer;
-        }
-
-        .profile-menu {
-            display: none;
-            position: absolute;
-            right: 0;
-            top: 100%;
-            min-width: 220px;
-            background: white;
-            border: 1px solid #ddd;
-            border-radius: 10px;
-            padding: 15px;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.12);
-            z-index: 1000;
-        }
-
-        .profile-menu.show {
-            display: block;
-        }
-
-        .section-page {
-            display: none;
-        }
-
-        .section-page.active {
-            display: block;
-        }
-
-        .item-card {
-            border-radius: 12px;
-        }
-
-        .item-image {
-            width: 130px;
-            height: 120px;
-            object-fit: contain;
-        }
-
-        .status-select {
-            cursor: pointer;
-        }
-
-        @media(max-width: 768px) {
-            .nav {
-                gap: 15px;
-            }
-
-            .tags {
-                gap: 5px;
-                flex-wrap: wrap;
-            }
-
-            .tags strong {
-                font-size: 14px;
-            }
-        }
-    </style>
+    <title>Agent Dashboard | KG Technologys Shopping App</title>
 </head>
 
 <body>
 
     <!-- COMMON HEADER -->
-<!-- COMMON HEADER -->
-<div class="nav d-flex justify-content-between align-items-center">
-
-    <!-- LEFT SIDE: LOGO -->
-    <div class="logo">
-        <h1>🛒 CHEAP-<span class="text-primary">BUY</span></h1>
-        <p class="text-secondary mb-0">Delivery Agent</p>
-    </div>
-
-    <!-- RIGHT SIDE: ALL NAVIGATION OPTIONS -->
-    <div class="nav-right">
-        <!-- THEME TOGGLE -->
-<button class="theme-toggle"
-        id="themeToggle"
-        onclick="toggleTheme()"
-        title="Toggle Dark/Bright Mode">
-    <span class="material-symbols-outlined" id="themeIcon">
-        dark_mode
-    </span>
-</button>
-        <!-- SECTIONS -->
-        <div class="tags">
-            <strong class="text-secondary active"
-                onclick="showSection('assigned-section', this)">
-                📦 Assigned Items
-            </strong>
-
-            <strong class="text-secondary"
-                onclick="showSection('picked-section', this)">
-                🛵 Picked Items
-                <span id="picked-count" class="badge bg-primary">0</span>
-            </strong>
-        </div>
-
-        <!-- AGENT NOTIFICATION BELL -->
-        <div class="agent-notification-wrapper" id="agentNotificationWrapper">
-
-            <div class="agent-notification-bell"
-                 id="agentNotificationBell"
-                 onclick="toggleAgentNotifications()">
-
-                <span class="material-symbols-outlined">notifications</span>
-
-                <span id="agentNotificationCount"
-                      class="agent-notification-count"
-                      style="display:none;">
-                    0
+    <header class="agent-header">
+        <div class="nav container-fluid px-3 px-md-4 py-2 d-flex justify-content-between align-items-center">
+            <!-- LEFT SIDE: LOGO -->
+            <div class="logo d-flex align-items-center gap-2">
+                <span class="kg-logo-badge">
+                    <img src="../frontend/assets/kg-technologys-logo.png" alt="KG Technologys" class="kg-brand-logo">
                 </span>
+                <div>
+                    <h1 class="mb-0 fs-6 fw-bold">KG Technologys <span class="text-primary">Shopping App</span></h1>
+                    <p class="text-secondary mb-0 small fw-semibold">Delivery Agent</p>
+                </div>
             </div>
 
-            <!-- Notification Dropdown -->
-            <div class="agent-notification-dropdown"
-                 id="agentNotificationDropdown">
-
-                <div class="agent-notification-header">
-                    <strong>Notifications</strong>
-                </div>
-
-                <div id="agentNotificationList"
-                     class="agent-notification-list">
-                    <p class="no-agent-notifications">
-                        No new notifications
-                    </p>
-                </div>
-
-            </div>
-        </div>
-
-        <!-- PROFILE -->
-        <div class="profile-area">
-            <button class="profile-btn" onclick="toggleProfile()">
-                👤 <strong id="profile-name">Agent</strong> 
-            </button>
-
-            <div class="profile-menu" id="profile-menu">
-                <h6 id="profile-fullname">Agent Name</h6>
-                <p class="text-secondary mb-1" id="profile-email">Email</p>
-                <p class="text-secondary mb-2" id="profile-business">Agency</p>
-                <hr>
-                <button class="btn btn-danger btn-sm w-100" onclick="logout()">
-                    Logout
+            <!-- RIGHT SIDE: ALL NAVIGATION OPTIONS -->
+            <div class="nav-right">
+                <button class="theme-toggle"
+                        id="themeToggle"
+                        onclick="toggleTheme()"
+                        title="Toggle Dark/Bright Mode"
+                        aria-label="Toggle Dark Mode">
+                    <span class="material-symbols-outlined" id="themeIcon">dark_mode</span>
                 </button>
+
+                <!-- SECTIONS -->
+                <div class="tags">
+                    <strong class="active"
+                            onclick="showSection('assigned-section', this)">
+                        📦 Assigned Items
+                    </strong>
+
+                    <strong onclick="showSection('picked-section', this)">
+                        🛵 Picked Items
+                        <span id="picked-count" class="badge bg-primary ms-1">0</span>
+                    </strong>
+
+                    <strong onclick="showSection('return-section', this)">
+                        ↩️ Return Request
+                        <span id="return-count" class="badge bg-danger ms-1">0</span>
+                    </strong>
+                </div>
+
+                <!-- AGENT NOTIFICATION BELL -->
+                <div class="agent-notification-wrapper" id="agentNotificationWrapper">
+                    <div class="agent-notification-bell"
+                         id="agentNotificationBell"
+                         onclick="toggleAgentNotifications()">
+                        <span class="material-symbols-outlined">notifications</span>
+                        <span id="agentNotificationCount"
+                              class="agent-notification-count"
+                              style="display:none;">0</span>
+                    </div>
+
+                    <!-- Notification Dropdown -->
+                    <div class="agent-notification-dropdown" id="agentNotificationDropdown">
+                        <div class="agent-notification-header">
+                            <strong>Notifications</strong>
+                        </div>
+                        <div id="agentNotificationList" class="agent-notification-list">
+                            <p class="no-agent-notifications">No new notifications</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- PROFILE -->
+                <div class="profile-area">
+                    <button class="profile-btn" onclick="toggleProfile()">
+                        <span class="material-symbols-outlined">account_circle</span>
+                        <strong id="profile-name">Agent</strong>
+                    </button>
+
+                    <div class="profile-menu" id="profile-menu">
+                        <h6 id="profile-fullname" class="fw-bold mb-1">Agent Name</h6>
+                        <p class="text-secondary small mb-1" id="profile-email">Email</p>
+                        <p class="text-secondary small mb-2" id="profile-business">Agency</p>
+                        <hr class="my-2">
+                        <button class="btn btn-danger btn-sm w-100" onclick="logout()">
+                            Logout
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- AGENT PERFORMANCE SUMMARY -->
+    <div class="container pt-4 pb-0">
+        <div class="row g-3 mb-3">
+            <div class="col-6 col-md-3">
+                <div class="card shadow-sm p-3 agent-kpi-card kpi-assigned" onclick="showSection('assigned-section', document.querySelector('.tags strong:nth-child(1)'))">
+                    <div class="small text-secondary fw-semibold">Ready to Pick</div>
+                    <div class="fs-3 fw-bold text-primary" id="agentStatAssigned">0</div>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="card shadow-sm p-3 agent-kpi-card kpi-transit" onclick="showSection('picked-section', document.querySelector('.tags strong:nth-child(2)'))">
+                    <div class="small text-secondary fw-semibold">Out for Delivery</div>
+                    <div class="fs-3 fw-bold text-warning" id="agentStatInTransit">0</div>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="card shadow-sm p-3 agent-kpi-card kpi-delivered" onclick="showSection('picked-section', document.querySelector('.tags strong:nth-child(2)'))">
+                    <div class="small text-secondary fw-semibold">Delivered</div>
+                    <div class="fs-3 fw-bold text-success" id="agentStatDelivered">0</div>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="card shadow-sm p-3 agent-kpi-card kpi-returns" onclick="showSection('return-section', document.querySelector('.tags strong:nth-child(3)'))">
+                    <div class="small text-secondary fw-semibold">Return Requests</div>
+                    <div class="fs-3 fw-bold text-danger" id="agentStatReturns">0</div>
+                </div>
             </div>
         </div>
 
+        <div class="card shadow-sm p-3 agent-progress-card">
+            <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
+                <span class="small fw-bold d-inline-flex align-items-center gap-1">
+                    <span class="material-symbols-outlined text-success" style="font-size:18px;">verified</span>
+                    <span>Delivery Completion Rate</span>
+                </span>
+                <span class="small fw-bold text-primary" id="agentDeliveryRateText">0% (0 / 0 completed)</span>
+            </div>
+            <div class="progress" style="height: 8px;">
+                <div class="progress-bar bg-success" id="agentDeliveryRateBar" role="progressbar" style="width: 0%;" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100"></div>
+            </div>
+        </div>
     </div>
-
-</div>
-    <hr>
 
     <!-- ASSIGNED ITEMS SECTION -->
-    <div class="container mt-4 section-page active" id="assigned-section">
-
-        <h3>My Assigned Items</h3>
-        <p class="text-secondary">
-            Orders assigned to you. Pick an item to start the delivery.
-        </p>
-
-        <div id="assigned-items" class="row g-3">
-            <p>Loading assigned items...</p>
+    <div class="container py-4 section-page active" id="assigned-section">
+        <div class="section-banner mb-4 d-flex justify-content-between align-items-center flex-wrap gap-3">
+            <div>
+                <h3 class="fw-bold mb-1">My Assigned Items</h3>
+                <p class="text-secondary mb-0 small">
+                    Orders assigned to you. Pick an item to start the delivery.
+                </p>
+            </div>
+            <div>
+                <input type="text" id="assignedSearchInput" class="form-control form-control-sm" style="width:240px;"
+                    placeholder="Search Order ID, product, address..." oninput="assignedPage = 1; renderAssignedItems();">
+            </div>
         </div>
 
+        <div id="assigned-items">
+            <p>Loading assigned items...</p>
+        </div>
+        <nav class="mt-3" aria-label="Assigned items pagination">
+            <ul class="pagination justify-content-center" id="assigned-pagination"></ul>
+        </nav>
     </div>
 
     <!-- PICKED ITEMS SECTION -->
-    <div class="container mt-4 section-page" id="picked-section">
-
-        <h3>My Picked Items</h3>
-        <p class="text-secondary">
-            Track your picked orders and update delivery status.
-        </p>
-
-        <div id="picked-items" class="row g-3">
-            <p>No picked items yet.</p>
+    <div class="container py-4 section-page" id="picked-section">
+        <div class="section-banner mb-4 d-flex justify-content-between align-items-center flex-wrap gap-3">
+            <div>
+                <h3 class="fw-bold mb-1">My Picked Items</h3>
+                <p class="text-secondary mb-0 small">
+                    Track your picked orders and update delivery status.
+                </p>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+                <input type="text" id="pickedSearchInput" class="form-control form-control-sm" style="width:210px;"
+                    placeholder="Search Order ID, product..." oninput="pickedPage = 1; renderPickedItems();">
+                <select id="pickedStatusFilter" class="form-select form-select-sm" style="width:185px;"
+                    onchange="pickedPage = 1; renderPickedItems();">
+                    <option value="All">All Picked Statuses</option>
+                    <option value="Out for Delivery">Out for Delivery</option>
+                    <option value="Delivered">Delivered</option>
+                    <option value="Can't Reach Customer">Can't Reach Customer</option>
+                    <option value="Returned">Returned</option>
+                </select>
+            </div>
         </div>
 
+        <div id="picked-items">
+            <p>No picked items yet.</p>
+        </div>
+        <nav class="mt-3" aria-label="Picked items pagination">
+            <ul class="pagination justify-content-center" id="picked-pagination"></ul>
+        </nav>
+    </div>
+
+    <!-- RETURN REQUESTS SECTION -->
+    <div class="container py-4 section-page" id="return-section">
+        <div class="section-banner mb-4">
+            <h3 class="fw-bold mb-1">Return Requests</h3>
+            <p class="text-secondary mb-0 small">
+                Customer return requests for delivered orders.
+            </p>
+        </div>
+
+        <div id="return-items">
+            <p>No return requests yet.</p>
+        </div>
+    </div>
+
+    <!-- PICK ITEM EXPECTED DELIVERY MODAL -->
+    <div id="pickDeliveryModal" class="agent-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="pickModalTitle">
+        <div class="agent-modal-box">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h5 id="pickModalTitle" class="fw-bold mb-0 d-flex align-items-center gap-2">
+                    <span class="material-symbols-outlined text-primary">local_shipping</span>
+                    <span>Enter Expected Delivery Details</span>
+                </h5>
+                <button type="button" class="btn-close" onclick="closePickDeliveryModal()" aria-label="Close"></button>
+            </div>
+            <p id="pickModalProductLabel" class="small text-secondary mb-3"></p>
+
+            <form id="pickDeliveryForm" onsubmit="event.preventDefault(); confirmPickWithDelivery();">
+                <div class="mb-3">
+                    <label for="pickExpectedDate" class="form-label small fw-semibold">Expected Delivery Date <span class="text-danger">*</span></label>
+                    <input type="date" id="pickExpectedDate" class="form-control" required>
+                </div>
+
+                <div class="mb-3">
+                    <label for="pickExpectedSlot" class="form-label small fw-semibold">Delivery Time Window</label>
+                    <select id="pickExpectedSlot" class="form-select">
+                        <option value="9 AM - 9 PM">Anytime (9 AM - 9 PM)</option>
+                        <option value="Morning (9 AM - 12 PM)">Morning (9 AM - 12 PM)</option>
+                        <option value="Afternoon (12 PM - 4 PM)">Afternoon (12 PM - 4 PM)</option>
+                        <option value="Evening (4 PM - 8 PM)">Evening (4 PM - 8 PM)</option>
+                    </select>
+                </div>
+
+                <div class="mb-3">
+                    <label for="pickExpectedNote" class="form-label small fw-semibold">Delivery Note (Optional)</label>
+                    <input type="text" id="pickExpectedNote" class="form-control" maxlength="50" placeholder="e.g. Call before arrival">
+                </div>
+
+                <div id="pickDeliveryError" class="text-danger small fw-semibold mb-2" style="display:none;"></div>
+
+                <div class="d-flex justify-content-end gap-2">
+                    <button type="button" class="btn btn-outline-secondary btn-sm px-3" onclick="closePickDeliveryModal()">Cancel</button>
+                    <button type="submit" id="confirmPickDeliveryBtn" class="btn btn-primary btn-sm px-4 fw-semibold">
+                        Confirm &amp; Pick Item
+                    </button>
+                </div>
+            </form>
+        </div>
     </div>
 
     <script src="AgentDashBoard.js"></script>

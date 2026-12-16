@@ -1,156 +1,342 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined&display=swap">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined&display=block">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <script>
+        (function () {
+            var markReady = function () { document.documentElement.classList.add("icons-ready"); };
+            if (document.fonts && document.fonts.load) {
+                Promise.race([
+                    document.fonts.load('24px "Material Symbols Outlined"', "shopping_cart"),
+                    new Promise(function (resolve) { setTimeout(resolve, 1500); })
+                ]).then(markReady, markReady);
+            } else {
+                markReady();
+            }
+        })();
+    </script>
     <link rel="stylesheet" href="final.css">
 
-    <title>Cheap-Buy</title>
+    <title>KG Technologys Shopping App</title>
 </head>
+
 <body>
 
     <!-- MAIN NAVIGATION -->
-    <div class="nav d-flex justify-content-between align-items-center m-2">
+    <header class="store-header">
+        <div class="nav container-fluid px-3 px-md-4 py-2 d-flex justify-content-between align-items-center">
+            <div class="d-flex align-items-center gap-2">
+                <button type="button" id="backToProductsBtn" class="back-arrow-btn" onclick="showProducts()"
+                    title="Back to Products" aria-label="Back to Products">
+                    <span class="material-symbols-outlined">arrow_back</span>
+                </button>
+                <h1 id="pageHeading" class="mb-0 brand-heading d-flex align-items-center gap-2" onclick="showProducts()" style="cursor:pointer;">
+                    <span class="kg-logo-badge">
+                        <img src="./assets/kg-technologys-logo.png" alt="KG Technologys" class="kg-brand-logo">
+                    </span>
+                    <span>KG Technologys <span class="text-primary">Shopping App</span></span>
+                </h1>
+            </div>
 
-        <div>
-            <h1 id="pageHeading">Cheap - <span class="text-primary">Buy</span></h1>
-        </div>
+            <div class="d-flex align-items-center gap-2 gap-md-3 flex-wrap nav-actions">
+                <button type="button" class="icon-action-btn dark-mode-btn" id="darkModeBtn" onclick="toggleDarkMode()"
+                    title="Toggle Dark Mode" aria-label="Toggle Dark Mode">brightness_4</button>
 
-        <div class="d-flex align-items-center gap-2 flex-wrap">
-            <span class="material-symbols-outlined dark-mode-btn"
-                  id="darkModeBtn"
-                  onclick="toggleDarkMode()">brightness_4</span>
+                <a href="#" id="navWishlist" onclick="showWishlist(); return false;"
+                    class="nav-pill-link text-decoration-none d-flex align-items-center gap-1">
+                    <span class="material-symbols-outlined nav-pill-icon">favorite</span>
+                    <strong class="cc">Wishlist</strong>
+                </a>
 
-            <!-- NOTIFICATION BELL -->
+                <a href="#" id="navCart" onclick="showCartSection(); return false;"
+                    class="nav-pill-link cart d-flex align-items-center gap-1 text-decoration-none">
+                    <span class="material-symbols-outlined nav-pill-icon">shopping_cart</span>
+                    <strong class="cc">Cart</strong>
+                    <span class="count" id="count"></span>
+                </a>
 
-                        <button class="btn btn-primary" onclick="showProducts()" id="ContinueShopping">Continue Shopping</button>
-            <!-- <button class="btn btn-outline-secondary" onclick="window.location.href='orderPlaced.html'">
-                    My Orders
-                </button> -->
+                <a href="#" id="navOrders" onclick="showOrders(); return false;"
+                    class="nav-pill-link text-decoration-none d-flex align-items-center gap-1">
+                    <span class="material-symbols-outlined nav-pill-icon">receipt_long</span>
+                    <strong class="cc">My Orders</strong>
+                </a>
 
-            <a href="#" onclick="showWishlist(); return false;"
-               class="text-decoration-none d-flex align-items-center ms-3">
-                <!-- <span class="material-symbols-outlined text-danger">favorite</span> -->
-                <strong class="ms-1 cc">Wishlist</strong>
-            </a>
+                <div class="notification-section">
+                    <button id="notificationBell" onclick="toggleNotifications()" aria-label="Notifications">
+                        <span class="material-symbols-outlined">notifications</span>
+                        <span id="notificationBadge">0</span>
+                    </button>
 
-            <a href="#" onclick="showCartSection(); return false;"
-               class="cart d-flex align-items-center text-decoration-none ms-3">
-                <!-- <span class="material-symbols-outlined me-1 text-primary">shopping_cart</span> -->
-                <strong class="ms-1 cc">Cart</strong>
-                <span class="count ms-1" id="count"></span>
-            </a>
-            <a href="#" onclick="showOrders(); return false;" class="text-decoration-none">
-               <strong class="cc">My Orders</strong>
-            </a>
-            <div class="notification-section">
-
-    <button id="notificationBell" onclick="toggleNotifications()">
-        <span class="material-symbols-outlined">notifications</span>
-        <span id="notificationBadge">0</span>
-    </button>
-
-    <div id="notificationPopup">
-
-        <h3>Notifications</h3>
-
-        <div id="notificationList">
-            <p>No new notifications</p>
-        </div>
-
-    </div>
-
-</div>
-            <div class="account-section">
-                <div class="account-profile" onclick="toggleAccountPopup()">
-                    <span class="material-symbols-outlined">account_circle</span>
-                    <img id="userProfilePhoto"
-     src="http://localhost:5000/profilePhotos/default.png"
-     class="user-profile-photo"
-     alt="Profile">
-                    <span id="username" class="text-secondary"></span>
+                    <div id="notificationPopup">
+                        <h3>Notifications</h3>
+                        <div id="notificationList">
+                            <p>No new notifications</p>
+                        </div>
+                    </div>
                 </div>
 
-                <div class="account-popup" id="accountPopup">
-                    <h5>My Account</h5>
-                    <hr>
-                    <a class="account-option" onclick="resetPassword()">Reset Password</a>
-                    <a class="account-option" onclick="openProfileModal()">Profile Changes</a>
-                    <hr>
-                    <button class="account-option logout-option" onclick="logoutUser()">Logout</button>
+                <div class="account-section">
+                    <div class="account-profile" onclick="toggleAccountPopup()">
+                        <span class="material-symbols-outlined">account_circle</span>
+                        <img id="userProfilePhoto" src="http://localhost:5000/profilePhotos/default.png"
+                            class="user-profile-photo" alt="Profile">
+                        <span id="username" class="text-secondary fw-semibold"></span>
+                    </div>
+
+                    <div class="account-popup" id="accountPopup">
+                        <h5>My Account</h5>
+                        <hr class="my-2">
+                        <a class="account-option" id="guestSignInMenuOption" style="display:none;" onclick="goToLoginFromGuest('login')">
+                            <span class="material-symbols-outlined">login</span> Sign In / Register
+                        </a>
+                        <a class="account-option" id="resetPassMenuOption" onclick="resetPassword()">
+                            <span class="material-symbols-outlined">lock_reset</span> Reset Password
+                        </a>
+                        <a class="account-option" id="profileChangesMenuOption" onclick="openProfileModal()">
+                            <span class="material-symbols-outlined">manage_accounts</span> Profile Changes
+                        </a>
+                        <hr class="my-2" id="accountMenuDivider">
+                        <button class="account-option logout-option" id="logoutMenuOption" onclick="logoutUser()">
+                            <span class="material-symbols-outlined">logout</span> Logout
+                        </button>
+                    </div>
                 </div>
             </div>
         </div>
-    </div>
+    </header>
 
-    <hr class="hr">
     <!-- PRODUCT SECTION -->
-    <div class="container" id="productSection">
-
-    
-
-        <h3 class="mb-4">Search for Products !</h3>
-
-        <div class="container">
-            <div class="search text-start">
-                <span class="material-symbols-outlined m-2">search</span>
-                <input type="text" class="input" id="search" placeholder="Search products...">
+    <div class="container py-4" id="productSection">
+        <div id="guestWelcomeBanner" class="guest-welcome-banner mb-3" style="display:none;">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                <div class="d-flex align-items-center gap-2 flex-wrap">
+                    <span class="badge bg-warning text-dark fw-bold">Guest Mode</span>
+                    <span class="small fw-medium">
+                        Browsing as Guest &mdash; Explore deals, read reviews, and add items to your cart. Sign in to checkout, save wishlists, or track orders.
+                    </span>
+                </div>
+                <div class="d-flex gap-2">
+                    <button type="button" class="btn btn-primary btn-sm fw-semibold" onclick="goToLoginFromGuest('login')">Sign In</button>
+                    <button type="button" class="btn btn-outline-primary btn-sm fw-semibold" onclick="goToLoginFromGuest('register')">Create Account</button>
+                </div>
             </div>
         </div>
-        <div class="container ms-5" id="recentlyViewedSection" style="display: none;">
-        <h2 class="mb-3">Recently Viewed Products :</h2>
-    
-        <div id="recentlyViewedProducts" class="row"></div>
-    </div>
-        <div class="row prod-rows mt-5" id="container"></div>
+
+        <div class="store-hero-bar mb-4">
+            <div>
+                <h3 class="mb-1 fw-bold">Explore Products</h3>
+                <p class="text-secondary mb-0 small">Find everyday deals — filter by name, price, or try
+                    <code>above *500</code> / <code>below *1000</code></p>
+            </div>
+            <div class="search-wrapper">
+                <div class="search text-start">
+                    <span class="material-symbols-outlined search-icon">search</span>
+                    <input type="text" class="input" id="search" placeholder="Search products, price, or above *500...">
+                </div>
+            </div>
+        </div>
+
+        <!-- AMAZON-STYLE STOREFRONT & SEARCH ADVERTISEMENTS -->
+        <div id="storeAdBannerSection" class="mb-4">
+            <div class="store-ad-carousel" id="storeAdCarousel">
+                <button type="button" class="store-ad-arrow prev" onclick="prevStoreAd()" aria-label="Previous promotion">&#10094;</button>
+                <button type="button" class="store-ad-arrow next" onclick="nextStoreAd()" aria-label="Next promotion">&#10095;</button>
+
+                <div class="store-ad-slide active slide-deals">
+                    <div class="store-ad-copy">
+                        <div class="d-flex align-items-center gap-2 mb-2 flex-wrap">
+                            <span class="store-ad-badge">Deal of the Day</span>
+                            <span class="store-ad-sponsored">Sponsored</span>
+                        </div>
+                        <h3 class="store-ad-title">Great Value Fest &mdash; Shop Under &#8377;1,000</h3>
+                        <p class="store-ad-sub">Discover trending electronics, footwear, and daily essentials with Extra 10% Instant Online Discount.</p>
+                        <button type="button" class="btn btn-warning fw-bold px-3 py-2 btn-sm" onclick="applyAdSearchFilter('below *1000')">
+                            Explore Deals Under &#8377;1,000
+                        </button>
+                    </div>
+                    <div class="store-ad-visual d-none d-md-flex">
+                        <img src="https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=600" alt="Smart Watch Deals" onerror="this.style.display='none'">
+                    </div>
+                </div>
+
+                <div class="store-ad-slide slide-premium">
+                    <div class="store-ad-copy">
+                        <div class="d-flex align-items-center gap-2 mb-2 flex-wrap">
+                            <span class="store-ad-badge">Bestsellers</span>
+                            <span class="store-ad-sponsored">Sponsored</span>
+                        </div>
+                        <h3 class="store-ad-title">Premium Footwear &amp; Lifestyle Collection</h3>
+                        <p class="store-ad-sub">Top-rated styles from verified sellers above &#8377;500 &middot; Fast doorstep delivery &amp; 7-day easy returns.</p>
+                        <button type="button" class="btn btn-light fw-bold px-3 py-2 btn-sm text-dark" onclick="applyAdSearchFilter('above *500')">
+                            Shop Premium Picks
+                        </button>
+                    </div>
+                    <div class="store-ad-visual d-none d-md-flex">
+                        <img src="https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=600" alt="Footwear Deals" onerror="this.style.display='none'">
+                    </div>
+                </div>
+
+                <div class="store-ad-slide slide-bank">
+                    <div class="store-ad-copy">
+                        <div class="d-flex align-items-center gap-2 mb-2 flex-wrap">
+                            <span class="store-ad-badge">Bank &amp; UPI Offer</span>
+                            <span class="store-ad-sponsored">Sponsored</span>
+                        </div>
+                        <h3 class="store-ad-title">Flat 10% Instant Off on Online Payments</h3>
+                        <p class="store-ad-sub">Pay seamlessly with UPI, Credit Card, Debit Card, Net Banking, or Wallets and save automatically at checkout.</p>
+                        <button type="button" class="btn btn-warning fw-bold px-3 py-2 btn-sm" onclick="applyAdSearchFilter('')">
+                            Browse All Products
+                        </button>
+                    </div>
+                    <div class="store-ad-visual d-none d-md-flex">
+                        <img src="https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=600" alt="Lifestyle Essentials" onerror="this.style.display='none'">
+                    </div>
+                </div>
+
+                <div class="store-ad-dots" id="storeAdDots">
+                    <button type="button" class="store-ad-dot active" onclick="goToStoreAd(0)" aria-label="Ad 1"></button>
+                    <button type="button" class="store-ad-dot" onclick="goToStoreAd(1)" aria-label="Ad 2"></button>
+                    <button type="button" class="store-ad-dot" onclick="goToStoreAd(2)" aria-label="Ad 3"></button>
+                </div>
+            </div>
+
+            <div class="row g-3 mt-1 amazon-deal-grid">
+                <div class="col-6 col-lg-3">
+                    <div class="amazon-deal-card" onclick="applyAdSearchFilter('below *500')">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <span class="deal-chip-red">Under &#8377;500</span>
+                            <span class="text-secondary" style="font-size:11px;">Ad</span>
+                        </div>
+                        <div class="fw-bold small">Budget Steals</div>
+                        <div class="text-secondary small">Everyday picks under &#8377;500</div>
+                    </div>
+                </div>
+                <div class="col-6 col-lg-3">
+                    <div class="amazon-deal-card" onclick="applyAdSearchFilter('below *1000')">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <span class="deal-chip-amber">Up to 50% Off</span>
+                            <span class="text-secondary" style="font-size:11px;">Ad</span>
+                        </div>
+                        <div class="fw-bold small">Smart Value Deals</div>
+                        <div class="text-secondary small">Trending items below &#8377;1,000</div>
+                    </div>
+                </div>
+                <div class="col-6 col-lg-3">
+                    <div class="amazon-deal-card" onclick="applyAdSearchFilter('above *500')">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <span class="deal-chip-blue">Top Rated</span>
+                            <span class="text-secondary" style="font-size:11px;">Ad</span>
+                        </div>
+                        <div class="fw-bold small">Premium Brands</div>
+                        <div class="text-secondary small">Explore quality above &#8377;500</div>
+                    </div>
+                </div>
+                <div class="col-6 col-lg-3">
+                    <div class="amazon-deal-card" onclick="applyAdSearchFilter('')">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <span class="deal-chip-green">10% Instant Off</span>
+                            <span class="text-secondary" style="font-size:11px;">Ad</span>
+                        </div>
+                        <div class="fw-bold small">All Store Offers</div>
+                        <div class="text-secondary small">View complete catalog &amp; deals</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- INLINE SEARCH SPONSORED AD STRIP (SHOWN WHEN SEARCHING) -->
+        <div id="searchSponsoredStrip" class="search-sponsored-strip mb-3" style="display:none;">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                <div class="d-flex align-items-center gap-2 flex-wrap">
+                    <span class="store-ad-badge">Sponsored</span>
+                    <span class="fw-semibold small">
+                        Extra 10% Instant Discount on UPI, Cards &amp; Net Banking &middot; 7-Day Returns on eligible orders
+                    </span>
+                </div>
+                <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2" onclick="applyAdSearchFilter('')">
+                    Reset Filter
+                </button>
+            </div>
+        </div>
+
+        <div id="recentlyViewedSection" style="display: none;">
+            <div class="section-header-row mb-3">
+                <h4 class="mb-0 fw-bold">Recently Viewed</h4>
+                <span class="text-secondary small">Pick up where you left off</span>
+            </div>
+            <div id="recentlyViewedProducts" class="row g-3"></div>
+        </div>
+
+        <div class="section-header-row mt-4 mb-2">
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+                <h4 class="mb-0 fw-bold">All Products</h4>
+                <span class="badge bg-light text-secondary border small" id="productResultCount">0 products</span>
+            </div>
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+                <label for="productSortSelect" class="small text-secondary fw-semibold mb-0">Sort by:</label>
+                <select id="productSortSelect" class="form-select form-select-sm store-sort-select" onchange="applyProductFilters()">
+                    <option value="featured">Featured</option>
+                    <option value="price-asc">Price: Low to High</option>
+                    <option value="price-desc">Price: High to Low</option>
+                    <option value="rating-desc">Avg. Customer Review</option>
+                    <option value="discount-desc">Discount: High to Low</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="store-filter-chips mb-3" id="storeFilterChips">
+            <button type="button" class="store-filter-chip active" data-filter="all" onclick="setQuickProductFilter('all', this)">All Deals</button>
+            <button type="button" class="store-filter-chip" data-filter="instock" onclick="setQuickProductFilter('instock', this)">In Stock</button>
+            <button type="button" class="store-filter-chip" data-filter="toprated" onclick="setQuickProductFilter('toprated', this)">4&#9733; &amp; Up</button>
+            <button type="button" class="store-filter-chip" data-filter="discounted" onclick="setQuickProductFilter('discounted', this)">Deals &amp; Discounts</button>
+        </div>
+
+        <div class="row prod-rows g-4" id="container"></div>
+        <div id="noSearchResults" class="empty-state-card text-center py-5" style="display:none;">
+            <span class="material-symbols-outlined empty-state-icon">search_off</span>
+            <h5 class="mt-2">No matching products found</h5>
+            <p class="text-secondary mb-0">Try another product name or adjust your price filter.</p>
+        </div>
     </div>
 
     <!-- WISHLIST SECTION -->
-    <div class="container mt-4" id="wishlistSection" style="display:none;">
-
-        <!-- <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
-            <h2>My <span class="text-danger">Wishlist</span></h2>
-            <button class="btn btn-primary" onclick="showProducts()">Continue Shopping</button>
-        </div> -->
-
-        <hr>
-        <div class="row mt-4" id="wishlistContainer"></div>
+    <div class="container py-4" id="wishlistSection" style="display:none;">
+        <div class="section-header-row mb-3">
+            <h3 class="mb-0 fw-bold">My <span class="text-danger">Wishlist</span></h3>
+            <button class="btn btn-outline-primary btn-sm" onclick="showProducts()">Continue Shopping</button>
+        </div>
+        <div class="row g-4 mt-1" id="wishlistContainer"></div>
     </div>
 
     <!-- CART SECTION -->
-    <div class="container mt-4" id="cartSection" style="display:none;">
-
-        <!-- <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
-            <h2>My <span class="text-primary">Cart</span></h2>
-
-            <div class="d-flex gap-2">
-                <button class="btn btn-outline-primary" onclick="showProducts()">
-                    Continue Shopping
-                </button>
-
-                <button class="btn btn-outline-secondary" onclick="window.location.href='orderPlaced.html'">
-                    My Orders
-                </button>
-            </div>
-        </div> -->
-
-        <hr>
+    <div class="container py-4" id="cartSection" style="display:none;">
+        <div class="section-header-row mb-3">
+            <h3 class="mb-0 fw-bold">Shopping <span class="text-primary">Cart</span></h3>
+            <button class="btn btn-outline-primary btn-sm" onclick="showProducts()">Continue Shopping</button>
+        </div>
 
         <div id="cartContainer"></div>
 
         <!-- DELIVERY ADDRESS FORM -->
         <div class="delivery-address" id="add-address">
-
-            <h3>Delivery Address</h3>
+            <h3 class="d-flex align-items-center gap-2">
+                <span class="material-symbols-outlined text-primary">location_on</span>
+                <span id="addressFormTitle">Delivery Address</span>
+            </h3>
 
             <label for="fullname">Full Name</label>
             <input type="text" id="fullname" placeholder="Enter your full name" required>
 
             <label for="phone">Phone Number</label>
-            <input type="tel" id="phone" placeholder="Enter your phone number" maxlength="10" required>
+            <input type="tel" id="phone" placeholder="Enter your 10-digit phone number" maxlength="10" required>
 
             <label for="address">House No. / Street Address</label>
             <textarea id="address" placeholder="Enter your house number and street" required></textarea>
@@ -159,76 +345,144 @@
             <input type="text" id="city" placeholder="Enter your city" required>
 
             <label for="pincode">PIN Code</label>
-            <input type="text" id="pincode" placeholder="Enter your PIN code" maxlength="6" required>
+            <input type="text" id="pincode" placeholder="Enter your 6-digit PIN code" maxlength="6" required>
 
-            <button class="btn btn-success text-center mt-3"
-                    onclick="saveAddress()" id="saveaddbtn">Save</button>
-
-            <button class="btn btn-success mt-3"
-                    onclick="updateAddress()" id="updatebtn" style="display:none;">Update</button>
-
-            <button class="btn btn-danger mt-3" onclick="closee()">Close</button>
+            <div class="d-flex gap-2 mt-3">
+                <button class="btn btn-success flex-fill d-inline-flex align-items-center justify-content-center gap-1" onclick="saveAddress()" id="saveaddbtn">
+                    <span class="material-symbols-outlined" style="font-size:18px;">save</span>
+                    <span>Save Address</span>
+                </button>
+                <button class="btn btn-success flex-fill d-inline-flex align-items-center justify-content-center gap-1" onclick="updateAddress()" id="updatebtn" style="display:none;">
+                    <span class="material-symbols-outlined" style="font-size:18px;">save</span>
+                    <span>Update Address</span>
+                </button>
+                <button class="btn btn-outline-secondary d-inline-flex align-items-center justify-content-center gap-1" onclick="closee()">
+                    <span class="material-symbols-outlined" style="font-size:18px;">close</span>
+                    <span>Close</span>
+                </button>
+            </div>
         </div>
 
         <!-- PRICE DETAILS -->
-        <div class="container Details p-4" id="Details">
+        <div class="Details p-4" id="Details">
+            <h4 class="fw-bold mb-3">Price Details (<span id="quantity"></span> Items)</h4>
 
-            <h3>Price Details (<span id="quantity"></span> Items)</h3>
-
-            <div class="d-flex justify-content-between">
-                <p class="text-secondary p">Product Price</p>
-                <p>:</p>
-                <p id="Product-price"></p>
+            <div class="price-row">
+                <span class="text-secondary">Product Price</span>
+                <span id="Product-price" class="fw-semibold"></span>
             </div>
 
-            <div class="d-flex justify-content-between">
-                <p class="text-success p">Total Saved</p>
-                <p>:</p>
-                <p id="totalDiscount"></p>
+            <div class="price-row">
+                <span class="text-success">Total Saved</span>
+                <span id="totalDiscount" class="fw-semibold"></span>
             </div>
 
-            <div class="d-flex justify-content-between">
-                <h4>Order Total</h4>
-                <p>:</p>
-                <p id="order-total"></p>
+            <hr class="my-3">
+
+            <div class="price-row total-row">
+                <h5 class="mb-0 fw-bold">Order Total</h5>
+                <h5 id="order-total" class="mb-0 fw-bold text-primary"></h5>
             </div>
         </div>
 
         <div class="text-center mt-4" id="pay-btn">
-            <button class="btn btn-success" onclick="payy()">Pay For Your Item</button>
+            <button class="btn btn-success btn-lg px-5 d-inline-flex align-items-center gap-2" onclick="payy()">
+                <span class="material-symbols-outlined">payments</span>
+                <span>Buy Now</span>
+            </button>
         </div>
 
-        <div class="empty-cart text-danger text-center" id="empty-cart">
-            <h4>No Items in Cart</h4>
+        <div class="empty-cart text-center" id="empty-cart" style="display:none;">
+            <p class="text-secondary mb-0">Add items to your cart to proceed to checkout.</p>
         </div>
     </div>
 
+    <!-- MY ORDERS SECTION -->
+    <div class="container py-4" id="ordersSection" style="display:none;">
+        <div class="amazon-orders-top mb-3">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-3">
+                <div class="d-flex align-items-center gap-3 flex-wrap">
+                    <h2 class="mb-0 fw-bold">Your Orders</h2>
+                    <button class="btn btn-outline-primary btn-sm" onclick="showProducts()">Continue Shopping</button>
+                </div>
+                <div class="amazon-order-search-wrap d-flex align-items-center gap-2">
+                    <div class="amazon-order-search-box">
+                        <span class="material-symbols-outlined">search</span>
+                        <input type="text" id="orderSearchInput" placeholder="Search all orders" oninput="renderFilteredOrders()">
+                    </div>
+                    <button type="button" class="btn btn-dark btn-sm rounded-pill px-3 fw-semibold" onclick="renderFilteredOrders()">
+                        Search Orders
+                    </button>
+                </div>
+            </div>
 
-    <!-- MY ORDERS SECTION (from orderPlaced.html) -->
-    <div class="container mt-4" id="ordersSection" style="display:none;">
-        <h2 class="mb-4">My Orders</h2>
+            <div class="amazon-order-tabs mb-3" id="amazonOrderTabs">
+                <button type="button" class="amazon-order-tab active" data-order-tab="all" onclick="setAmazonOrderTab('all')">Orders</button>
+                <button type="button" class="amazon-order-tab" data-order-tab="buy-again" onclick="setAmazonOrderTab('buy-again')">Buy Again</button>
+                <button type="button" class="amazon-order-tab" data-order-tab="not-shipped" onclick="setAmazonOrderTab('not-shipped')">Not Yet Shipped</button>
+                <button type="button" class="amazon-order-tab" data-order-tab="cancelled" onclick="setAmazonOrderTab('cancelled')">Cancelled Orders</button>
+            </div>
+
+            <div class="d-flex align-items-center gap-2 flex-wrap small" id="orderFilterBar">
+                <span class="fw-bold" id="amazonOrderCountText">0 orders</span>
+                <span class="text-secondary">placed in</span>
+                <select id="orderTimeFilter" class="form-select form-select-sm amazon-time-select" onchange="renderFilteredOrders()">
+                    <option value="all">all time</option>
+                    <option value="30d">past 30 days</option>
+                    <option value="3m">past 3 months</option>
+                    <option value="6m">past 6 months</option>
+                </select>
+            </div>
+        </div>
         <div id="ordersList"></div>
     </div>
 
+    <!-- ORDER DETAILS & INVOICE MODAL -->
+    <div id="orderInvoiceModal" class="return-reason-modal" role="dialog" aria-modal="true" aria-labelledby="orderInvoiceTitle">
+        <div class="return-reason-modal-content" style="width: 540px;">
+            <span class="close-return-modal" onclick="closeOrderInvoiceModal()" aria-label="Close">&times;</span>
+            <h4 id="orderInvoiceTitle" class="fw-bold mb-3 d-flex align-items-center gap-2">
+                <span class="material-symbols-outlined text-primary">receipt_long</span>
+                <span>Order Details &amp; Invoice</span>
+            </h4>
+            <div id="orderInvoiceBody" class="small"></div>
+            <div class="d-flex justify-content-end gap-2 mt-3">
+                <button type="button" class="btn btn-outline-secondary btn-sm px-3" onclick="closeOrderInvoiceModal()">Close</button>
+                <button type="button" class="btn btn-primary btn-sm px-3 d-inline-flex align-items-center gap-1" onclick="window.print()">
+                    <span class="material-symbols-outlined" style="font-size:16px;">print</span>
+                    <span>Print Invoice</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
     <!-- Order Tracking Blur Overlay -->
-    <div class="blur" id="blur"></div>
+    <div class="blur" id="blur" onclick="closeTracking()"></div>
 
     <!-- Tracking Popup -->
     <div class="tracking container" id="tracking">
         <div class="d-flex justify-content-between align-items-center mb-4">
-            <h3 class="text-secondary mb-0"><strong>Tracking :</strong></h3>
-            <button class="btn-close" type="button" onclick="closeTracking()"></button>
+            <h4 class="mb-0 fw-bold">Order Tracking</h4>
+            <button class="btn-close" type="button" onclick="closeTracking()" aria-label="Close"></button>
         </div>
-        <div class="card mb-4">
-            <h5 class="mb-4">Order Flow :</h5>
+        <div class="card mb-4 p-4">
+            <h6 class="text-secondary mb-3 fw-semibold">Delivery Progress</h6>
             <div class="order-flow">
-                <span class="step" id="placed">🟢 Order Placed</span> →
-                <span class="step" id="shipped">🚚 Shipped</span> →
-                <span class="step" id="out">🚚 Out for Delivery</span> →
+                <span class="step" id="placed">🟢 Order Placed</span>
+                <span class="flow-arrow">→</span>
+                <span class="step" id="shipped">🚚 Shipped</span>
+                <span class="flow-arrow">→</span>
+                <span class="step" id="out">🛵 Out for Delivery</span>
+                <span class="flow-arrow">→</span>
                 <span class="step" id="delivered">📦 Delivered</span>
             </div>
         </div>
-        <h5 class="text-secondary">Status : <span id="status" class="text-success"></span></h5>
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <h6 class="text-secondary mb-0">Current Status: <span id="status" class="text-success fw-bold"></span></h6>
+            <h6 class="text-secondary mb-0" id="expectedDeliveryRow" style="display:none;">
+                Expected Delivery: <span id="expectedDeliveryDisplay" class="text-primary fw-bold"></span>
+            </h6>
+        </div>
     </div>
 
     <!-- COMMON MESSAGE BOX -->
@@ -236,60 +490,261 @@
 
     <!-- PAYMENT POPUP -->
     <div class="payment-popup container" id="payment-popup">
-
-        <div class="container d-flex justify-content-between align-items-center add-address">
-            <p id="payment-address-line"></p>
-            <button class="btn btn-success change" id="changebtn" onclick="changeAddress()">Change</button>
-        </div>
-
-        <div class="d-flex justify-content-between mb-3">
-            <p class="text-secondary">
-                <strong>Select Your Payment-Mode :</strong>
-            </p>
-
-            <button class="btn btn-danger" onclick="cloose()">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h4 class="mb-0 fw-bold d-flex align-items-center gap-2">
+                <span class="material-symbols-outlined text-primary">payments</span>
+                <span>Select Payment Mode</span>
+            </h4>
+            <button class="btn btn-outline-danger btn-sm d-inline-flex align-items-center" onclick="cloose()"
+                aria-label="Close">
                 <span class="material-symbols-outlined">close</span>
             </button>
         </div>
 
-        <div class="d-flex justify-content-between p-5 cash">
-            <div id="amount"></div>
+        <div class="add-address">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+                <strong class="d-inline-flex align-items-center gap-1">
+                    <span class="material-symbols-outlined text-primary" style="font-size:20px;">location_on</span>
+                    <span>Delivery Addresses</span>
+                </strong>
+                <button type="button" class="btn btn-outline-primary btn-sm d-inline-flex align-items-center gap-1" onclick="addaddress()">
+                    <span class="material-symbols-outlined" style="font-size:18px;">add_location_alt</span>
+                    <span>Add New Address</span>
+                </button>
+            </div>
+            <p id="payment-address-line" class="small text-secondary mb-2"></p>
+            <div id="addressList" class="address-list-container"></div>
+        </div>
 
-            <div>
-                <strong>Cash on Delivery</strong>
-                <p class="text-secondary">Item will be delivered within next Week</p>
-                <p class="sav-msg-cash" id="sav-cash"></p>
-                <button class="btn btn-success" onclick="placeOrder()">Place Order</button>
+        <div class="payment-modes-list mt-3">
+            <!-- 1. Cash on Delivery -->
+            <div class="payment-option-card active-payment" data-mode="Cash on Delivery" onclick="selectPaymentMode('Cash on Delivery')">
+                <div class="payment-option-header">
+                    <div class="payment-price-col">
+                        <div id="amount" class="fs-5 fw-bold"></div>
+                    </div>
+                    <div class="flex-fill">
+                        <strong class="d-inline-flex align-items-center gap-1 fs-6">
+                            <span class="material-symbols-outlined text-success" style="font-size:20px;">payments</span>
+                            <span>Cash on Delivery</span>
+                        </strong>
+                        <p class="text-secondary mb-0 small">Pay with cash when your order is delivered</p>
+                        <p class="sav-msg-cash mb-0 small fw-semibold" id="sav-cash"></p>
+                    </div>
+                    <div>
+                        <input type="radio" name="Payment-Mode" value="Cash on Delivery" checked onclick="event.stopPropagation(); selectPaymentMode('Cash on Delivery')">
+                    </div>
+                </div>
             </div>
 
-            <div>
-                <input type="radio" name="Payment-Mode" value="Cash">
+            <!-- 2. UPI -->
+            <div class="payment-option-card" data-mode="UPI" onclick="selectPaymentMode('UPI')">
+                <div class="payment-option-header">
+                    <div class="payment-price-col">
+                        <div id="online-amount" class="fs-5 fw-bold online-price-display"></div>
+                        <div id="online-o" class="small text-secondary original-price-display"></div>
+                    </div>
+                    <div class="flex-fill">
+                        <strong class="d-inline-flex align-items-center gap-1 fs-6">
+                            <span class="material-symbols-outlined text-primary" style="font-size:20px;">qr_code_2</span>
+                            <span>UPI (G-Pay, PhonePe, Paytm)</span>
+                        </strong>
+                        <p class="text-secondary mb-0 small">Extra 10% instant online discount applied</p>
+                        <p class="sav-msg-online mb-0 small fw-semibold" id="sav-online"></p>
+                    </div>
+                    <div>
+                        <input type="radio" name="Payment-Mode" value="UPI" onclick="event.stopPropagation(); selectPaymentMode('UPI')">
+                    </div>
+                </div>
+                <div class="payment-extra-fields" id="payment-fields-UPI" onclick="event.stopPropagation()">
+                    <label for="upiIdInput" class="form-label small fw-semibold mb-1">UPI ID</label>
+                    <input type="text" id="upiIdInput" class="form-control form-control-sm" placeholder="example@okicici or 9876543210@ybl">
+                </div>
+            </div>
+
+            <!-- 3. Credit Card -->
+            <div class="payment-option-card" data-mode="Credit Card" onclick="selectPaymentMode('Credit Card')">
+                <div class="payment-option-header">
+                    <div class="payment-price-col">
+                        <div class="fs-5 fw-bold text-success online-price-display"></div>
+                        <div class="small text-secondary original-price-display text-decoration-line-through"></div>
+                    </div>
+                    <div class="flex-fill">
+                        <strong class="d-inline-flex align-items-center gap-1 fs-6">
+                            <span class="material-symbols-outlined text-primary" style="font-size:20px;">credit_card</span>
+                            <span>Credit Card</span>
+                        </strong>
+                        <p class="text-secondary mb-0 small">Visa, Mastercard, RuPay — 10% instant online discount</p>
+                    </div>
+                    <div>
+                        <input type="radio" name="Payment-Mode" value="Credit Card" onclick="event.stopPropagation(); selectPaymentMode('Credit Card')">
+                    </div>
+                </div>
+                <div class="payment-extra-fields" id="payment-fields-Credit Card" onclick="event.stopPropagation()">
+                    <div class="row g-2">
+                        <div class="col-12 col-sm-6">
+                            <label for="ccNumber" class="form-label small fw-semibold mb-1">Card Number</label>
+                            <input type="text" id="ccNumber" class="form-control form-control-sm card-number-input" maxlength="19" placeholder="0000 0000 0000 0000">
+                        </div>
+                        <div class="col-12 col-sm-6">
+                            <label for="ccName" class="form-label small fw-semibold mb-1">Cardholder Name</label>
+                            <input type="text" id="ccName" class="form-control form-control-sm" placeholder="Name on card">
+                        </div>
+                        <div class="col-6">
+                            <label for="ccExpiry" class="form-label small fw-semibold mb-1">Expiry (MM/YY)</label>
+                            <input type="text" id="ccExpiry" class="form-control form-control-sm card-expiry-input" maxlength="5" placeholder="MM/YY">
+                        </div>
+                        <div class="col-6">
+                            <label for="ccCvv" class="form-label small fw-semibold mb-1">CVV</label>
+                            <input type="password" id="ccCvv" class="form-control form-control-sm card-cvv-input" maxlength="4" placeholder="123">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 4. Debit Card -->
+            <div class="payment-option-card" data-mode="Debit Card" onclick="selectPaymentMode('Debit Card')">
+                <div class="payment-option-header">
+                    <div class="payment-price-col">
+                        <div class="fs-5 fw-bold text-success online-price-display"></div>
+                        <div class="small text-secondary original-price-display text-decoration-line-through"></div>
+                    </div>
+                    <div class="flex-fill">
+                        <strong class="d-inline-flex align-items-center gap-1 fs-6">
+                            <span class="material-symbols-outlined text-info" style="font-size:20px;">credit_score</span>
+                            <span>Debit Card</span>
+                        </strong>
+                        <p class="text-secondary mb-0 small">All major bank debit cards — 10% instant online discount</p>
+                    </div>
+                    <div>
+                        <input type="radio" name="Payment-Mode" value="Debit Card" onclick="event.stopPropagation(); selectPaymentMode('Debit Card')">
+                    </div>
+                </div>
+                <div class="payment-extra-fields" id="payment-fields-Debit Card" onclick="event.stopPropagation()">
+                    <div class="row g-2">
+                        <div class="col-12 col-sm-6">
+                            <label for="dcNumber" class="form-label small fw-semibold mb-1">Card Number</label>
+                            <input type="text" id="dcNumber" class="form-control form-control-sm card-number-input" maxlength="19" placeholder="0000 0000 0000 0000">
+                        </div>
+                        <div class="col-12 col-sm-6">
+                            <label for="dcName" class="form-label small fw-semibold mb-1">Cardholder Name</label>
+                            <input type="text" id="dcName" class="form-control form-control-sm" placeholder="Name on card">
+                        </div>
+                        <div class="col-6">
+                            <label for="dcExpiry" class="form-label small fw-semibold mb-1">Expiry (MM/YY)</label>
+                            <input type="text" id="dcExpiry" class="form-control form-control-sm card-expiry-input" maxlength="5" placeholder="MM/YY">
+                        </div>
+                        <div class="col-6">
+                            <label for="dcCvv" class="form-label small fw-semibold mb-1">CVV</label>
+                            <input type="password" id="dcCvv" class="form-control form-control-sm card-cvv-input" maxlength="4" placeholder="123">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 5. Net Banking -->
+            <div class="payment-option-card" data-mode="Net Banking" onclick="selectPaymentMode('Net Banking')">
+                <div class="payment-option-header">
+                    <div class="payment-price-col">
+                        <div class="fs-5 fw-bold text-success online-price-display"></div>
+                        <div class="small text-secondary original-price-display text-decoration-line-through"></div>
+                    </div>
+                    <div class="flex-fill">
+                        <strong class="d-inline-flex align-items-center gap-1 fs-6">
+                            <span class="material-symbols-outlined text-primary" style="font-size:20px;">account_balance</span>
+                            <span>Net Banking</span>
+                        </strong>
+                        <p class="text-secondary mb-0 small">Instant bank transfer — 10% instant online discount</p>
+                    </div>
+                    <div>
+                        <input type="radio" name="Payment-Mode" value="Net Banking" onclick="event.stopPropagation(); selectPaymentMode('Net Banking')">
+                    </div>
+                </div>
+                <div class="payment-extra-fields" id="payment-fields-Net Banking" onclick="event.stopPropagation()">
+                    <label for="netBankSelect" class="form-label small fw-semibold mb-1">Select Your Bank</label>
+                    <select id="netBankSelect" class="form-select form-select-sm">
+                        <option value="">-- Choose a bank --</option>
+                        <option value="State Bank of India">State Bank of India (SBI)</option>
+                        <option value="HDFC Bank">HDFC Bank</option>
+                        <option value="ICICI Bank">ICICI Bank</option>
+                        <option value="Axis Bank">Axis Bank</option>
+                        <option value="Kotak Mahindra Bank">Kotak Mahindra Bank</option>
+                        <option value="Punjab National Bank">Punjab National Bank</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- 6. Wallets -->
+            <div class="payment-option-card" data-mode="Wallets" onclick="selectPaymentMode('Wallets')">
+                <div class="payment-option-header">
+                    <div class="payment-price-col">
+                        <div class="fs-5 fw-bold text-success online-price-display"></div>
+                        <div class="small text-secondary original-price-display text-decoration-line-through"></div>
+                    </div>
+                    <div class="flex-fill">
+                        <strong class="d-inline-flex align-items-center gap-1 fs-6">
+                            <span class="material-symbols-outlined text-warning" style="font-size:20px;">account_balance_wallet</span>
+                            <span>Wallets</span>
+                        </strong>
+                        <p class="text-secondary mb-0 small">Paytm, PhonePe, Amazon Pay — 10% instant online discount</p>
+                    </div>
+                    <div>
+                        <input type="radio" name="Payment-Mode" value="Wallets" onclick="event.stopPropagation(); selectPaymentMode('Wallets')">
+                    </div>
+                </div>
+                <div class="payment-extra-fields" id="payment-fields-Wallets" onclick="event.stopPropagation()">
+                    <div class="row g-2">
+                        <div class="col-12 col-sm-6">
+                            <label for="walletSelect" class="form-label small fw-semibold mb-1">Select Wallet</label>
+                            <select id="walletSelect" class="form-select form-select-sm">
+                                <option value="">-- Choose wallet --</option>
+                                <option value="Paytm Wallet">Paytm Wallet</option>
+                                <option value="PhonePe Wallet">PhonePe Wallet</option>
+                                <option value="Amazon Pay">Amazon Pay</option>
+                                <option value="Mobikwik">Mobikwik</option>
+                            </select>
+                        </div>
+                        <div class="col-12 col-sm-6">
+                            <label for="walletMobileInput" class="form-label small fw-semibold mb-1">Linked Mobile Number</label>
+                            <input type="tel" id="walletMobileInput" class="form-control form-control-sm" maxlength="10" placeholder="10-digit mobile number">
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
 
-        <div class="d-flex justify-content-between mt-2 p-5 online">
-            <div>
-                <div id="online-amount"></div>
-                <div id="online-o" class="mt-2"></div>
-            </div>
+        <div id="paymentErrorMsg" class="text-danger small fw-semibold mt-3" style="display:none;"></div>
 
-            <div>
-                <strong>Online Payment (G-pay, Paytm ...)</strong>
-                <p class="text-secondary">Item will be delivered within next Week</p>
-                <p class="sav-msg-online" id="sav-online"></p>
-                <button class="btn btn-success" type="button"
-                        onclick="showCartMessage('Online payment is not connected yet.', false)">
-                    Pay
-                </button>
-            </div>
-
-            <div>
-                <input type="radio" name="Payment-Mode" value="Online">
-            </div>
+        <div class="d-flex justify-content-end align-items-center gap-2 mt-3 pt-2 border-top">
+            <button type="button" class="btn btn-outline-secondary btn-sm px-3" onclick="cloose()">Cancel</button>
+            <button type="button" id="confirmCheckoutBtn" class="btn btn-success px-4 d-inline-flex align-items-center gap-1" onclick="placeOrder()">
+                <span class="material-symbols-outlined" style="font-size:18px;">shopping_bag</span>
+                <span id="confirmCheckoutBtnText">Place Order</span>
+            </button>
         </div>
     </div>
 
     <div class="blur-overlay" id="blur-overlay"></div>
+
+    <!-- ORDER SUCCESS POPUP -->
+    <div id="orderSuccessModal" class="order-success-modal" role="dialog" aria-modal="true"
+        aria-labelledby="orderSuccessTitle">
+        <div class="order-success-modal-content">
+            <span class="close-order-success" onclick="closeOrderSuccessModal()" aria-label="Close">&times;</span>
+
+            <span class="material-symbols-outlined order-success-icon">check_circle</span>
+            <h3 id="orderSuccessTitle">Order Placed Successfully!</h3>
+            <p id="orderSuccessSubtitle" class="order-success-subtitle">
+                Your order will be delivered within next week.
+            </p>
+
+            <div id="orderSuccessDetails" class="order-success-details"></div>
+
+            <button type="button" class="btn btn-primary order-continue-btn" onclick="continueShoppingFromOrderModal()">
+                Continue Shopping
+            </button>
+        </div>
+    </div>
 
     <!-- PRODUCT DETAILS POPUP -->
     <div id="productModal" class="product-modal">
@@ -303,65 +758,192 @@
     <div class="profile-modal" id="profileModal">
         <div class="profile-modal-content">
             <div class="profile-modal-scroll">
-
                 <span class="close-profile" onclick="closeProfileModal()">&times;</span>
-
                 <h3 class="text-center mb-4">My Profile</h3>
 
                 <form id="profileForm">
-
-                    <div class="mb-3">
-                        <label class="form-label">Username</label>
-                        <input type="text" id="profileUsername" class="form-control" disabled>
+                    <div class="text-center mb-3">
+                        <img id="profilePhotoPreview" src="" alt="Profile Photo Preview"
+                            style="display:none; width:96px; height:96px; border-radius:50%; object-fit:cover; margin:0 auto 10px; border:2px solid #cbd5e1;">
+                        <label for="profilePhotoInput" class="form-label d-block small text-secondary">Update Profile
+                            Photo</label>
+                        <input type="file" id="profilePhotoInput" class="form-control" accept="image/*">
                     </div>
 
-                    <div class="mb-3">
-                        <label class="form-label">Email</label>
-                        <input type="email" id="profileEmail" class="form-control" disabled>
+                    <div class="row g-2">
+                        <div class="col-sm-6 mb-3">
+                            <label class="form-label">Username</label>
+                            <input type="text" id="profileUsername" class="form-control" disabled>
+                        </div>
+                        <div class="col-sm-6 mb-3">
+                            <label class="form-label">Email</label>
+                            <input type="email" id="profileEmail" class="form-control" disabled>
+                        </div>
                     </div>
 
-                    <div class="mb-3">
-                        <label class="form-label">Full Name</label>
-                        <input type="text" id="profileFullname" class="form-control" required>
-                    </div>
-
-                    <div class="mb-3">
-                        <label class="form-label">Phone Number</label>
-                        <input type="tel" id="profilePhone" class="form-control" required>
+                    <div class="row g-2">
+                        <div class="col-sm-6 mb-3">
+                            <label class="form-label">Full Name</label>
+                            <input type="text" id="profileFullname" class="form-control" placeholder="Enter full name">
+                        </div>
+                        <div class="col-sm-6 mb-3">
+                            <label class="form-label">Phone Number</label>
+                            <input type="tel" id="profilePhone" class="form-control" maxlength="10" placeholder="10-digit phone">
+                        </div>
                     </div>
 
                     <div class="mb-3">
                         <label class="form-label">Address</label>
-                        <textarea id="profileAddress" class="form-control" rows="2" required></textarea>
+                        <textarea id="profileAddress" class="form-control" rows="2" placeholder="Enter street address"></textarea>
                     </div>
 
-                    <div class="mb-3">
-                        <label class="form-label">City</label>
-                        <input type="text" id="profileCity" class="form-control" required>
+                    <div class="row g-2">
+                        <div class="col-sm-6 mb-3">
+                            <label class="form-label">City</label>
+                            <input type="text" id="profileCity" class="form-control" placeholder="Enter city">
+                        </div>
+                        <div class="col-sm-6 mb-3">
+                            <label class="form-label">Pincode</label>
+                            <input type="text" id="profilePincode" class="form-control" maxlength="6" placeholder="6-digit pincode">
+                        </div>
                     </div>
 
-                    <div class="mb-3">
-                        <label class="form-label">Pincode</label>
-                        <input type="text" id="profilePincode" class="form-control" maxlength="6" required>
-                    </div>
-
-                    <div id="profileMessage" class="mb-3"></div>
+                    <div id="profileMessage" class="mb-3 fw-semibold small"></div>
 
                     <div class="d-flex justify-content-center gap-3">
-                        <button type="submit" class="btn btn-primary" id="updateProfileBtn">
-                            Update Profile
+                        <button type="submit" class="btn btn-primary px-4 d-inline-flex align-items-center gap-1" id="updateProfileBtn">
+                            <span class="material-symbols-outlined" style="font-size:18px;">save</span>
+                            <span>Update Profile</span>
                         </button>
-
-                        <button type="button" class="btn btn-secondary" onclick="closeProfileModal()">
-                            Cancel
+                        <button type="button" class="btn btn-outline-secondary px-4 d-inline-flex align-items-center gap-1" onclick="closeProfileModal()">
+                            <span class="material-symbols-outlined" style="font-size:18px;">close</span>
+                            <span>Cancel</span>
                         </button>
                     </div>
-
                 </form>
             </div>
         </div>
     </div>
 
+    <!-- RETURN REASON MODAL -->
+    <div id="returnReasonModal" class="return-reason-modal" role="dialog" aria-modal="true"
+        aria-labelledby="returnReasonTitle">
+        <div class="return-reason-modal-content">
+            <span class="close-return-modal" onclick="closeReturnReasonModal()" aria-label="Close">&times;</span>
+            <h4 id="returnReasonTitle" class="fw-bold mb-2 d-flex align-items-center gap-2">
+                <span class="material-symbols-outlined text-warning">assignment_return</span>
+                <span>Return Product</span>
+            </h4>
+            <p class="small text-secondary mb-3">Please select a reason for returning this product.</p>
+
+            <form id="returnReasonForm">
+                <div class="return-reason-options">
+                    <label class="return-reason-option">
+                        <input type="radio" name="returnReasonRadio" value="Damaged or defective product">
+                        <span>Damaged or defective product</span>
+                    </label>
+                    <label class="return-reason-option">
+                        <input type="radio" name="returnReasonRadio" value="Wrong product delivered">
+                        <span>Wrong product delivered</span>
+                    </label>
+                    <label class="return-reason-option">
+                        <input type="radio" name="returnReasonRadio" value="Poor quality / not as described">
+                        <span>Poor quality / not as described</span>
+                    </label>
+                    <label class="return-reason-option">
+                        <input type="radio" name="returnReasonRadio" value="Missing parts or accessories">
+                        <span>Missing parts or accessories</span>
+                    </label>
+                    <label class="return-reason-option">
+                        <input type="radio" name="returnReasonRadio" value="Size / fit issue">
+                        <span>Size / fit issue</span>
+                    </label>
+                    <label class="return-reason-option">
+                        <input type="radio" name="returnReasonRadio" value="Other">
+                        <span>Other</span>
+                    </label>
+                </div>
+
+                <div id="otherReturnReasonWrap" class="mt-2" style="display:none;">
+                    <textarea id="otherReturnReasonInput" class="form-control form-control-sm" rows="2"
+                        maxlength="220" placeholder="Please describe your return reason..."></textarea>
+                </div>
+
+                <div id="returnReasonError" class="text-danger small fw-semibold mt-2" style="display:none;"></div>
+
+                <div class="d-flex justify-content-end gap-2 mt-3">
+                    <button type="button" class="btn btn-outline-secondary btn-sm px-3" onclick="closeReturnReasonModal()">Cancel</button>
+                    <button type="submit" id="submitReturnReasonBtn" class="btn btn-warning btn-sm px-3 fw-semibold">
+                        Submit Return
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- GUEST AUTH PROMPT MODAL -->
+    <div id="guestAuthModal" class="guest-auth-modal" role="dialog" aria-modal="true" aria-labelledby="guestAuthModalTitle">
+        <div class="guest-auth-modal-content">
+            <span class="close-return-modal" onclick="closeGuestAuthModal()" aria-label="Close">&times;</span>
+            <span class="material-symbols-outlined text-primary mb-2" style="font-size:46px;">account_circle</span>
+            <h4 id="guestAuthModalTitle" class="fw-bold mb-2">Sign in for Full Access</h4>
+            <p id="guestAuthModalMsg" class="small text-secondary mb-4">
+                Sign in or create an account to continue.
+            </p>
+            <div class="d-grid gap-2">
+                <button type="button" class="btn btn-primary fw-semibold" onclick="goToLoginFromGuest('login')">
+                    Sign In
+                </button>
+                <button type="button" class="btn btn-outline-primary fw-semibold" onclick="goToLoginFromGuest('register')">
+                    Create Free Account
+                </button>
+                <button type="button" class="btn btn-link btn-sm text-secondary text-decoration-none" onclick="closeGuestAuthModal()">
+                    Continue Browsing as Guest
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- AMAZON-STYLE STOREFRONT FOOTER -->
+    <footer class="amazon-store-footer mt-5">
+        <div class="footer-back-top" onclick="window.scrollTo({ top: 0, behavior: 'smooth' })">
+            Back to top
+        </div>
+        <div class="container py-4">
+            <div class="row g-4">
+                <div class="col-md-4">
+                    <div class="d-flex align-items-center gap-2 mb-2">
+                        <span class="kg-logo-badge">
+                            <img src="./assets/kg-technologys-logo.png" alt="KG Technologys" class="kg-brand-logo">
+                        </span>
+                        <h5 class="fw-bold text-white mb-0">KG Technologys <span class="text-warning">Shopping App</span></h5>
+                    </div>
+                    <p class="small text-light opacity-75 mb-0">
+                        For all your needs &mdash; everyday savings on curated electronics, fashion, footwear, and lifestyle essentials backed by verified sellers and 7-day returns.
+                    </p>
+                </div>
+                <div class="col-6 col-md-4">
+                    <h6 class="fw-bold text-white mb-2">Shop &amp; Account</h6>
+                    <ul class="list-unstyled small footer-links mb-0">
+                        <li><a href="#" onclick="showProducts(); return false;">Explore All Products</a></li>
+                        <li><a href="#" onclick="showWishlist(); return false;">My Wishlist</a></li>
+                        <li><a href="#" onclick="showCartSection(); return false;">Shopping Cart</a></li>
+                        <li><a href="#" onclick="showOrders(); return false;">Track My Orders</a></li>
+                    </ul>
+                </div>
+                <div class="col-6 col-md-4">
+                    <h6 class="fw-bold text-white mb-2">Partner Portals &amp; Perks</h6>
+                    <ul class="list-unstyled small footer-links mb-2">
+                        <li><a href="../sellerFrontEnd/sellerLoginPage.html">Sell on KG Technologys Shopping App</a></li>
+                        <li><a href="../AgentFrontEnd/AgentLogin.html">Delivery Partner Portal</a></li>
+                    </ul>
+                    <div class="small text-warning fw-semibold">Extra 10% Instant Off on UPI, Cards &amp; Net Banking</div>
+                </div>
+            </div>
+        </div>
+    </footer>
+
     <script src="./final.js"></script>
 </body>
+
 </html>

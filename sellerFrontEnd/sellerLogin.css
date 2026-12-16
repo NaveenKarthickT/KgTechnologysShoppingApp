@@ -3,156 +3,366 @@
     padding: 0;
     box-sizing: border-box;
 }
-body {
-    background-color: #f5f5f5;
-}
 
 html, body {
-    height: 100%;
+    min-height: 100%;
+    font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-size: 15.5px;
+    line-height: 1.55;
+    background: linear-gradient(180deg, #f8fafc 0%, #eef2f7 100%);
+    color: #0f172a;
 }
-.nav-cb{
-    
-   
-    border-radius: 10px;
+
+.auth-header {
+    background: transparent;
+}
+
+.nav-title {
+    font-size: 1.85rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: #0f172a;
+}
+
+.nav-icon {
+    font-size: 2rem;
+    color: #0d6efd;
+}
+
+.nav-tagline {
+    font-size: 0.95rem;
+    font-weight: 500;
+}
+
+.auth-wrapper {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: calc(100vh - 88px);
 }
 
 .full-box {
-    height: 100%;
-    width: 80%;
-}
-.right-box {
-    height: 100%;
-    overflow-y: auto;
-    overflow-x: hidden;
-    padding: 2rem !important;
-    scrollbar-width: none;         
-    -ms-overflow-style: none;       
+    max-width: 1140px;
+    width: 100%;
+    border: 1px solid #e2e8f0;
+    border-radius: 20px;
+    overflow: hidden;
+    background: #ffffff;
+    box-shadow: 0 18px 45px rgba(15, 23, 42, 0.08);
 }
 
-.right-box::-webkit-scrollbar {
-    display: none;                  
+.entire {
+    min-height: 600px;
 }
-.left-box, .right-box, .nav-cb {
-   
-    border-radius: 10px;
-}
-.dialog-box p{
-    border-left: 3px solid gray;
-    border-radius: 5px;
-}
-
 
 .left-box {
-    height: 100%;
-    overflow: hidden;
+    background: linear-gradient(145deg, #eff6ff 0%, #e0ecff 55%, #dbeafe 100%);
+    border-right: 1px solid #e2e8f0;
     display: flex;
     flex-direction: column;
-    border-right: 5px solid gray;
+    justify-content: space-between;
+    padding: 2.25rem;
+    gap: 1.5rem;
 }
 
 .left-1 {
     flex: 1;
-    overflow: hidden;
-    border-bottom: 1px solid black;
-    padding: 4;
-    
-    border-radius: 3px;
+    display: flex;
+    align-items: center;
 }
+
 .hero-content {
-    height: 100%;
-    padding: 2rem;
     display: flex;
     flex-direction: column;
-    justify-content: center;
     align-items: flex-start;
-    gap: 0.8rem;
+    gap: 1rem;
 }
+
 .hero-badge {
-    background: #0d6efd;
-    color: #fff;
+    background: rgba(13, 110, 253, 0.12);
+    color: #0b5ed7;
+    border: 1px solid rgba(13, 110, 253, 0.2);
     font-size: 0.8rem;
-    font-weight: 600;
-    padding: 5px 12px;
+    font-weight: 700;
+    padding: 6px 14px;
     border-radius: 999px;
+    letter-spacing: 0.02em;
 }
+
 .hero-title {
-    font-size: 2.2rem;
-    line-height: 1.2;
-    color: #111;
+    font-size: 2.15rem;
+    font-weight: 800;
+    line-height: 1.18;
+    color: #0f172a;
+    margin: 0;
+    letter-spacing: -0.02em;
+}
+
+.hero-sub {
+    color: #475569;
+    font-size: 0.98rem;
+    line-height: 1.6;
     margin: 0;
 }
+
+.hero-highlights {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.hero-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: rgba(255, 255, 255, 0.85);
+    border: 1px solid #cbd5e1;
+    color: #334155;
+    padding: 5px 11px;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 600;
+}
+
+.hero-pill .material-symbols-outlined {
+    font-size: 16px;
+    color: #0d6efd;
+}
+
 .hero-btn {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
+    gap: 8px;
     background: #0d6efd;
     color: #fff;
     border: none;
-    padding: 10px 20px;
-    border-radius: 8px;
+    padding: 11px 22px;
+    border-radius: 10px;
     font-size: 0.95rem;
     font-weight: 600;
     cursor: pointer;
+    box-shadow: 0 6px 16px rgba(13, 110, 253, 0.25);
+    transition: transform 0.15s ease, background-color 0.2s ease;
+}
+
+.hero-btn:hover {
+    background: #0b5ed7;
+    transform: translateY(-1px);
 }
 
 .left-2 {
-    flex: 0 0 30%;
+    flex: 0 0 auto;
+}
+
+.gallery-tile {
+    height: 120px;
+    border-radius: 14px;
     overflow: hidden;
-}
-
-.col-4, .left-row, .entire {
-    height: 100%;
-}
-
-.left-row {
-    margin: 0;
-}
-
-.col-4 {
-    padding: 3px;
-    height: 100%;
+    border: 2px solid rgba(255, 255, 255, 0.85);
+    box-shadow: 0 6px 15px rgba(15, 23, 42, 0.08);
+    background: #fff;
 }
 
 .product-img {
-    width: 90%;
-    height: 90%;
-    object-fit: cover;
-    display: block;
-    border-radius: 20px;
-}
-.product-img:hover{
     width: 100%;
     height: 100%;
     object-fit: cover;
     display: block;
-    border-radius: 20px;
+    transition: transform 0.3s ease;
 }
-.edu-font {
-    font-family: "Edu QLD Hand", cursive;
-    font-optical-sizing: auto;
+
+.gallery-tile:hover .product-img {
+    transform: scale(1.06);
+}
+
+.right-box {
+    padding: 2.25rem 2.5rem !important;
+    max-height: 760px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+}
+
+.brand-mini {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 1.3rem;
+    font-weight: 800;
+    color: #0f172a;
+}
+
+.brand-mini .material-symbols-outlined {
+    font-size: 1.65rem;
+}
+
+.dialog-box h4 {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: #0f172a;
+    margin-bottom: 4px;
+}
+
+.dialog-box p {
+    border-left: 3px solid #0d6efd;
+    padding-left: 10px;
+    color: #64748b;
+    font-size: 0.92rem;
+    margin-bottom: 0;
+}
+
+.form-label {
+    color: #334155;
+    font-size: 0.875rem;
     font-weight: 600;
-    font-style: normal;
+    margin-bottom: 6px;
 }
 
-.edu-font-moto {
-    font-family: "Edu QLD Hand", cursive;
-    font-optical-sizing: auto;
-    font-weight: 200;
-    font-style: normal;
-}
-.form-label{
-    color: gray;
+.form-control {
+    border-radius: 10px;
+    border: 1px solid #cbd5e1;
+    padding: 10px 14px;
+    font-size: 0.95rem;
+    background-color: #f8fafc;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
 }
 
-.login-page{
-    display:block;
+.form-control:focus {
+    background-color: #ffffff;
+    border-color: #0d6efd;
+    box-shadow: 0 0 0 3px rgba(13, 110, 253, 0.14);
 }
-.register-page{
-    display:none;
+
+.password-field {
+    position: relative;
 }
-.admin-login{
+
+.password-field .form-control {
+    padding-right: 44px;
+}
+
+.toggle-pass-btn {
+    position: absolute;
+    right: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    border: none;
+    background: transparent;
+    color: #64748b;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 4px;
+    cursor: pointer;
+    border-radius: 6px;
+}
+
+.toggle-pass-btn:hover {
+    color: #0f172a;
+    background: #e2e8f0;
+}
+
+.toggle-pass-btn .material-symbols-outlined {
+    font-size: 20px;
+}
+
+.auth-submit-btn {
+    padding: 11px 16px;
+    border-radius: 10px;
+    font-weight: 600;
+    font-size: 0.98rem;
+}
+
+.auth-link {
+    color: #0d6efd;
+    text-decoration: none;
+}
+
+.auth-link:hover {
+    text-decoration: underline;
+}
+
+.auth-footer {
+    border-top: 1px solid #e2e8f0;
+    padding-top: 1rem;
+    font-size: 0.9rem;
+    color: #475569;
+}
+
+.portal-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.portal-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: 8px;
+    border: 1px solid #cbd5e1;
+    background: #f8fafc;
+    color: #334155;
+    font-size: 0.82rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.portal-chip:hover {
+    background: #eff6ff;
+    border-color: #93c5fd;
+    color: #0b5ed7;
+}
+
+.portal-chip .material-symbols-outlined {
+    font-size: 16px;
+}
+
+.demo-box {
+    background: #f8fafc;
+    border: 1px dashed #cbd5e1;
+    border-radius: 10px;
+    padding: 10px 14px;
+    font-size: 0.82rem;
+    color: #475569;
+}
+
+.demo-label {
+    display: block;
+    font-weight: 700;
+    color: #334155;
+    margin-bottom: 2px;
+}
+
+.error-msg {
+    display: none;
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    color: #b91c1c;
+    padding: 10px 14px;
+    border-radius: 10px;
+    font-size: 0.88rem;
+    font-weight: 500;
+    margin-top: 14px;
+}
+
+.login-page {
+    display: block;
+}
+
+.register-page {
     display: none;
 }
-.error-msg{
-    display: none;
+
+@media (max-width: 767px) {
+    .right-box {
+        padding: 1.5rem !important;
+        max-height: none;
+    }
+
+    .entire {
+        min-height: auto;
+    }
 }

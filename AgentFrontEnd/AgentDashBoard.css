@@ -1,17 +1,175 @@
-.logo h1{
-        color: #1a3b5d;    
-    font-weight: 800;
-    letter-spacing: -0.3px;
+* {
+    box-sizing: border-box;
 }
-/* ==========================================
+
+body {
+    font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-size: 15.5px;
+    line-height: 1.55;
+    background-color: #f4f6f9;
+    color: #0f172a;
+    transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+@media (min-width: 1200px) {
+    .container {
+        max-width: 1340px;
+    }
+}
+
+/* =========================================
+   HEADER & NAVIGATION
+========================================= */
+
+.agent-header {
+    position: sticky;
+    top: 0;
+    z-index: 1030;
+    background-color: #ffffff;
+    border-bottom: 1px solid #e2e8f0;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+}
+
+.nav {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    min-height: 64px;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.logo h1 {
+    font-size: 1.45rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: #0f172a;
+    line-height: 1.1;
+}
+
+.nav-right {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.tags {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.tags strong {
+    cursor: pointer;
+    padding: 8px 14px;
+    border-radius: 10px;
+    font-size: 0.96rem;
+    font-weight: 600;
+    color: #334155;
+    transition: background-color 0.18s ease, color 0.18s ease;
+}
+
+.tags strong:hover {
+    background-color: #f1f5f9;
+    color: #0d6efd;
+}
+
+.tags strong.active {
+    background-color: #eff6ff;
+    color: #0d6efd;
+}
+
+.section-page {
+    display: none;
+}
+
+.section-page.active {
+    display: block;
+}
+
+.section-banner {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 16px;
+    padding: 18px 22px;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04);
+}
+
+/* =========================================
+   ITEM CARDS
+========================================= */
+
+.item-card {
+    border: 1px solid #e2e8f0;
+    border-radius: 16px;
+    background: #ffffff;
+    transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.item-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 24px rgba(15, 23, 42, 0.08) !important;
+}
+
+.item-image-frame {
+    width: 100%;
+    height: 170px;
+    border-radius: 12px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+}
+
+.item-image {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.status-select {
+    cursor: pointer;
+    border-radius: 10px;
+}
+
+/* =========================================
+   THEME TOGGLE
+========================================= */
+
+.theme-toggle {
+    border: none;
+    background: transparent;
+    color: #334155;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+}
+
+.theme-toggle:hover {
+    background: #f1f5f9;
+}
+
+.theme-toggle .material-symbols-outlined {
+    font-size: 24px;
+}
+
+/* =========================================
    AGENT NOTIFICATION BELL
-========================================== */
+========================================= */
 
 .agent-notification-wrapper {
     position: relative;
     display: inline-flex;
     align-items: center;
-    margin: 0 12px;
     z-index: 1000;
 }
 
@@ -21,56 +179,49 @@
     align-items: center;
     justify-content: center;
     cursor: pointer;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+}
+
+.agent-notification-bell:hover {
+    background: #f1f5f9;
 }
 
 .agent-notification-bell .material-symbols-outlined {
-    font-size: 28px;
-    color: #333;
-    transition: transform 0.2s ease;
+    font-size: 24px;
+    color: #334155;
 }
 
-.agent-notification-bell:hover .material-symbols-outlined {
-    transform: scale(1.1);
-}
-
-/* Notification count - right side */
 .agent-notification-count {
     position: absolute;
-    top: -5px;
-    right: -12px;
-    min-width: 19px;
-    height: 19px;
+    top: 1px;
+    right: 0;
+    min-width: 18px;
+    height: 18px;
     padding: 0 5px;
-
     display: flex;
     align-items: center;
     justify-content: center;
-
     font-size: 11px;
-    font-weight: bold;
-    color: #333;
-
-    background: linear-gradient(135deg, #ffe66d, #b8f5c2);
-    border-radius: 50px;
-    border: 1px solid rgba(255,255,255,0.7);
+    font-weight: 700;
+    color: #ffffff;
+    background: #ef4444;
+    border-radius: 999px;
 }
 
-/* Notification dropdown */
 .agent-notification-dropdown {
     position: absolute;
-    top: 40px;
-    right: -10px;
-
+    top: 46px;
+    right: 0;
     width: 340px;
     max-width: 90vw;
     max-height: 420px;
-
-    background: white;
-    color: #222;
-
-    border-radius: 12px;
-    box-shadow: 0 8px 25px rgba(0,0,0,0.2);
-
+    background: #ffffff;
+    color: #0f172a;
+    border: 1px solid #e2e8f0;
+    border-radius: 16px;
+    box-shadow: 0 14px 35px rgba(15, 23, 42, 0.16);
     overflow: hidden;
     display: none;
 }
@@ -79,24 +230,20 @@
     display: block;
 }
 
-/* Dropdown heading */
 .agent-notification-header {
-    padding: 15px;
-    border-bottom: 1px solid #ddd;
-    background: #f8f9fa;
+    padding: 14px 16px;
+    border-bottom: 1px solid #e2e8f0;
+    background: #f8fafc;
 }
 
-/* Notification list */
 .agent-notification-list {
     max-height: 350px;
     overflow-y: auto;
 }
 
-/* Notification item */
 .agent-notification-item {
-    padding: 13px 15px;
-    border-bottom: 1px solid #eee;
-
+    padding: 13px 16px;
+    border-bottom: 1px solid #f1f5f9;
     display: flex;
     gap: 12px;
     align-items: flex-start;
@@ -107,80 +254,234 @@
 }
 
 .agent-notification-item:hover {
-    background: #f7f9f7;
+    background: #f8fafc;
 }
 
 .agent-notification-item .notification-symbol {
-    font-size: 24px;
+    font-size: 22px;
     flex-shrink: 0;
-}
-
-.agent-notification-text {
-    flex: 1;
-    min-width: 0;
 }
 
 .agent-notification-text strong {
     display: block;
-    font-size: 14px;
-    margin-bottom: 3px;
+    font-size: 0.9rem;
+    margin-bottom: 2px;
 }
 
 .agent-notification-text p {
     margin: 0;
-    font-size: 13px;
-    color: #666;
+    font-size: 0.84rem;
+    color: #475569;
     overflow-wrap: anywhere;
 }
 
 .agent-notification-text small {
     display: block;
-    color: #999;
-    margin-top: 5px;
-    font-size: 11px;
+    color: #94a3b8;
+    margin-top: 4px;
+    font-size: 0.75rem;
 }
 
-/* Empty notification */
 .no-agent-notifications {
-    padding: 25px 15px;
+    padding: 24px 16px;
     text-align: center;
-    color: #888;
+    color: #64748b;
     margin: 0;
 }
 
-/* Dark mode */
+/* =========================================
+   PROFILE AREA
+========================================= */
+
+.profile-area {
+    position: relative;
+}
+
+.profile-btn {
+    border: 1px solid #e2e8f0;
+    background: #f8fafc;
+    color: #0f172a;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    padding: 5px 12px 5px 8px;
+    border-radius: 999px;
+    font-size: 0.9rem;
+}
+
+.profile-btn:hover {
+    background: #f1f5f9;
+}
+
+.profile-menu {
+    display: none;
+    position: absolute;
+    right: 0;
+    top: 46px;
+    min-width: 230px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    padding: 16px;
+    box-shadow: 0 12px 30px rgba(15, 23, 42, 0.16);
+    z-index: 1000;
+}
+
+.profile-menu.show {
+    display: block;
+}
+
+/* =========================================
+   DARK MODE
+========================================= */
+
+body.dark-mode {
+    background-color: #0f172a;
+    color: #f1f5f9;
+}
+
+body.dark-mode .agent-header {
+    background-color: #1e293b;
+    border-bottom-color: #334155;
+}
+
+body.dark-mode .logo h1,
+body.dark-mode .theme-toggle,
 body.dark-mode .agent-notification-bell .material-symbols-outlined {
-    color: white;
+    color: #f1f5f9;
 }
 
+body.dark-mode .theme-toggle:hover,
+body.dark-mode .agent-notification-bell:hover {
+    background-color: #334155;
+}
+
+body.dark-mode .tags strong {
+    color: #cbd5e1;
+}
+
+body.dark-mode .tags strong:hover {
+    background-color: #334155;
+    color: #93c5fd;
+}
+
+body.dark-mode .tags strong.active {
+    background-color: rgba(59, 130, 246, 0.2);
+    color: #93c5fd;
+}
+
+body.dark-mode .section-banner,
+body.dark-mode .card,
+body.dark-mode .profile-menu,
 body.dark-mode .agent-notification-dropdown {
-    background: #252525;
-    color: #f1f1f1;
+    background-color: #1e293b;
+    border-color: #334155;
+    color: #f1f5f9;
 }
 
+body.dark-mode .item-image-frame,
 body.dark-mode .agent-notification-header {
-    background: #303030;
-    border-bottom-color: #444;
+    background-color: #0f172a;
+    border-color: #334155;
+}
+
+body.dark-mode .profile-btn {
+    background-color: #0f172a;
+    border-color: #334155;
+    color: #f1f5f9;
 }
 
 body.dark-mode .agent-notification-item {
-    border-bottom-color: #3b3b3b;
+    border-bottom-color: #334155;
 }
 
 body.dark-mode .agent-notification-item:hover {
-    background: #333;
+    background-color: #334155;
 }
 
-body.dark-mode .agent-notification-text p {
-    color: #ccc;
+body.dark-mode .agent-notification-text p,
+body.dark-mode .text-secondary {
+    color: #94a3b8 !important;
 }
 
-body.dark-mode .agent-notification-text small {
-    color: #aaa;
+.table-thumb {
+    width: 68px;
+    height: 68px;
+    object-fit: cover;
+    border-radius: 8px;
+    border: 1px solid #e2e8f0;
+    background: #f8fafc;
 }
 
-/* Mobile */
-@media (max-width: 576px) {
+.agent-table thead th {
+    background-color: #f8fafc;
+    color: #334155;
+    font-weight: 700;
+    font-size: 0.92rem;
+    white-space: nowrap;
+}
+
+.agent-table td {
+    font-size: 0.94rem;
+    padding: 13px 14px;
+}
+
+body.dark-mode .agent-table,
+body.dark-mode .agent-table th,
+body.dark-mode .agent-table td {
+    background-color: #1e293b;
+    color: #f1f5f9;
+    border-color: #334155;
+}
+
+body.dark-mode .agent-table thead th {
+    background-color: #0f172a;
+}
+
+body.dark-mode .table-hover > tbody > tr:hover > * {
+    --bs-table-bg-state: #334155;
+    color: #f1f5f9;
+}
+
+body.dark-mode .table-thumb {
+    border-color: #475569;
+    background-color: #0f172a;
+}
+
+body.dark-mode .form-select,
+body.dark-mode .form-control {
+    background-color: #0f172a;
+    color: #f1f5f9;
+    border-color: #475569;
+}
+
+body.dark-mode .form-select option {
+    background-color: #1e293b;
+    color: #f1f5f9;
+}
+
+body.dark-mode .alert-info {
+    background-color: #1e3a5f;
+    color: #dbeafe;
+    border-color: #3b82f6;
+}
+
+body.dark-mode .alert-danger {
+    background-color: #451a1a;
+    color: #fecaca;
+    border-color: #ef4444;
+}
+
+/* =========================================
+   RESPONSIVE
+========================================= */
+
+@media (max-width: 768px) {
+    .tags strong {
+        font-size: 0.82rem;
+        padding: 6px 10px;
+    }
 
     .agent-notification-dropdown {
         position: fixed;
@@ -189,289 +490,132 @@ body.dark-mode .agent-notification-text small {
         width: 340px;
         max-width: calc(100vw - 20px);
     }
-
 }
+
 /* =========================================
-   NAVIGATION ALIGNMENT
+   PAGINATION (LIGHT & DARK MODE)
 ========================================= */
 
-.nav {
-    margin-left: 3px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    background-color: aliceblue;
-    padding: 12px 25px;
-    flex-wrap: wrap;
+.pagination .page-link {
+    border-radius: 8px;
+    margin: 0 3px;
+    font-weight: 500;
+    color: #0d6efd;
+    border-color: #dee2e6;
 }
 
-/* Logo stays on the left */
-.nav .logo {
-    margin-right: auto;
+.pagination .page-item.active .page-link {
+    background-color: #0d6efd;
+    border-color: #0d6efd;
+    color: #ffffff;
 }
 
-.nav .logo h1 {
-    margin-bottom: 0;
+body.dark-mode .pagination .page-link {
+    background-color: #1e293b;
+    color: #e2e8f0;
+    border-color: #334155;
 }
 
-/* All options stay on the right */
-.nav-right {
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-    gap: 25px;
+body.dark-mode .pagination .page-link:hover {
+    background-color: #334155;
+    color: #ffffff;
+    border-color: #475569;
 }
 
-/* Assigned and Picked Items */
-.tags {
-    display: flex;
-    gap: 20px;
-    align-items: center;
+body.dark-mode .pagination .page-item.active .page-link {
+    background-color: #0d6efd;
+    border-color: #0d6efd;
+    color: #ffffff;
 }
 
-.tags strong {
+body.dark-mode .pagination .page-item.disabled .page-link {
+    background-color: #0f172a;
+    color: #64748b;
+    border-color: #1e293b;
+}
+
+/* =========================================
+   AGENT KPI CARDS & HELPERS
+========================================= */
+
+.agent-kpi-card {
     cursor: pointer;
-    padding: 10px;
-    transition: 0.2s;
+    border-left: 4px solid transparent;
+    transition: transform 0.16s ease, box-shadow 0.16s ease;
 }
 
-/* Notification */
-.agent-notification-wrapper {
-    position: relative;
+.agent-kpi-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08) !important;
 }
 
-/* Profile */
-.profile-area {
-    position: relative;
+.agent-kpi-card.kpi-assigned { border-left-color: #0d6efd; }
+.agent-kpi-card.kpi-transit { border-left-color: #f59e0b; }
+.agent-kpi-card.kpi-delivered { border-left-color: #16a34a; }
+.agent-kpi-card.kpi-returns { border-left-color: #ef4444; }
+
+.copy-addr-btn {
+    font-size: 11px;
+    padding: 2px 7px;
+    border-radius: 6px;
 }
 
-.profile-btn {
-    border: none;
-    background: transparent;
-    display: flex;
+body.dark-mode .agent-progress-card .progress {
+    background-color: #334155;
+}
+
+/* =========================================
+   KG TECHNOLOGYS LOGO & PICK MODAL
+========================================= */
+
+.kg-logo-badge {
+    display: inline-flex;
     align-items: center;
-    gap: 8px;
-    cursor: pointer;
-}
-
-.profile-menu {
-    display: none;
-    position: absolute;
-    right: 0;
-    top: 100%;
-    min-width: 220px;
-    background: white;
-    border: 1px solid #ddd;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
     border-radius: 10px;
-    padding: 15px;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.12);
-    z-index: 1000;
+    padding: 4px 8px;
 }
 
-.profile-menu.show {
+.kg-brand-logo {
+    height: 36px;
+    width: auto;
+    object-fit: contain;
     display: block;
 }
 
-/* Responsive */
-@media (max-width: 768px) {
-    .nav {
-        gap: 15px;
-    }
-
-    .nav-right {
-        flex-wrap: wrap;
-        gap: 10px;
-    }
-
-    .tags {
-        gap: 5px;
-        flex-wrap: wrap;
-    }
-
-    .tags strong {
-        font-size: 14px;
-    }
-}
-
-/* ==========================================
-   DARK / BRIGHT MODE
-========================================== */
-
-/* Smooth theme transition */
-body,
-.nav,
-.card,
-.profile-menu,
-.agent-notification-dropdown,
-.agent-notification-header,
-input,
-select,
-button {
-    transition: background-color 0.25s ease,
-                color 0.25s ease,
-                border-color 0.25s ease;
-}
-
-/* Theme toggle button */
-.theme-toggle {
-    border: none;
-    background: transparent;
-    color: #333;
-    cursor: pointer;
-
-    display: flex;
-    align-items: center;
+.agent-modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.6);
+    backdrop-filter: blur(3px);
+    z-index: 10005;
     justify-content: center;
-
-    padding: 7px;
-    border-radius: 50%;
+    align-items: center;
+    padding: 16px;
 }
 
-.theme-toggle:hover {
-    background: rgba(0, 0, 0, 0.08);
+.agent-modal-overlay.show {
+    display: flex;
 }
 
-.theme-toggle .material-symbols-outlined {
-    font-size: 26px;
+.agent-modal-box {
+    width: 450px;
+    max-width: 100%;
+    background: #ffffff;
+    color: #0f172a;
+    border-radius: 16px;
+    padding: 24px;
+    box-shadow: 0 20px 50px rgba(15, 23, 42, 0.25);
 }
 
-/* ==========================================
-   DARK MODE
-========================================== */
-
-body.dark-mode {
-    background-color: #181818;
-    color: #f1f1f1;
+body.dark-mode .agent-modal-box {
+    background: #1e293b;
+    color: #f1f5f9;
+    border: 1px solid #334155;
 }
 
-/* Navbar */
-body.dark-mode .nav {
-    background-color: #252525 !important;
-}
-
-body.dark-mode .nav .logo h1 {
-    color: #f1f1f1;
-}
-
-body.dark-mode .nav .logo p {
-    color: #aaa !important;
-}
-
-/* Navigation tags */
-body.dark-mode .tags strong {
-    color: #ccc !important;
-}
-
-body.dark-mode .tags strong.active {
-    color:white;
-}
-
-/* Theme button */
-body.dark-mode .theme-toggle {
-    color: #f1f1f1;
-}
-
-body.dark-mode .theme-toggle:hover {
-    background: rgba(255, 255, 255, 0.12);
-}
-
-/* Cards */
-body.dark-mode .card {
-    background-color: #252525;
-    color: #f1f1f1;
-    border-color: #444;
-}
-
-/* Card text */
-body.dark-mode .card p,
-body.dark-mode .card h5,
-body.dark-mode .card strong,
-body.dark-mode .card label {
-    color: #f1f1f1;
-}
-
-/* Horizontal lines */
-body.dark-mode hr {
-    border-color: #555;
-}
-
-/* Profile dropdown */
-body.dark-mode .profile-menu {
-    background-color: #252525;
-    color: #f1f1f1;
-    border-color: #444;
-}
-
-body.dark-mode .profile-menu .text-secondary {
-    color: #aaa !important;
-}
-
-/* Notification dropdown */
-body.dark-mode .agent-notification-dropdown {
-    background-color: #252525;
-    color: #f1f1f1;
-}
-
-body.dark-mode .agent-notification-header {
-    background-color: #303030;
-    color: #f1f1f1;
-    border-bottom-color: #444;
-}
-
-/* Form controls */
-body.dark-mode .form-select,
-body.dark-mode .form-control {
-    background-color: #333;
-    color: #f1f1f1;
-    border-color: #555;
-}
-
-body.dark-mode .form-select option {
-    background-color: #333;
-    color: #f1f1f1;
-}
-
-/* Placeholder / loading text */
-body.dark-mode .text-secondary {
-    color: #aaa !important;
-}
-
-/* Bootstrap alerts */
-body.dark-mode .alert-info {
-    background-color: #193343;
-    color: #cce5ff;
-    border-color: #28516f;
-}
-
-body.dark-mode .alert-danger {
-    background-color: #482323;
-    color: #ffd5d5;
-    border-color: #773c3c;
-}
-
-/* Badges remain visible */
-body.dark-mode .badge {
-    color: white;
-}
-body.dark-mode #profile-name{
-    color: white;
-}
-body.dark-mode .active{
-    color: white;
-}
-/* ==========================================
-   BRIGHT MODE (DEFAULT)
-========================================== */
-
-body:not(.dark-mode) {
-    background-color: #ffffff;
-    color: #212529;
-}
-
-body:not(.dark-mode) .nav {
-    background-color: aliceblue;
-}
-
-body:not(.dark-mode) .theme-toggle {
-    color: #333;
+body.dark-mode .btn-close {
+    filter: invert(1);
 }

@@ -3,6 +3,22 @@
 // COMMON NAVIGATION - SINGLE PAGE
 // =====================================================
 
+function normalizeSellerMediaUrl(path) {
+    if (!path) return "";
+    const cleaned = String(path).replace(/\\/g, "/").replace(/^\/+/, "");
+    return `http://localhost:5000/${cleaned}`;
+}
+
+function escapeSellerHTML(value) {
+    return String(value ?? "").replace(/[&<>"']/g, char => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+    })[char]);
+}
+
 function showSection(sectionId) {
     document.querySelectorAll(".seller-section").forEach(section => {
         section.classList.remove("active");
@@ -11,12 +27,355 @@ function showSection(sectionId) {
     const section = document.getElementById(sectionId);
     if (section) section.classList.add("active");
 
+    document.querySelectorAll(".seller-nav-tabs .nav-tab-btn").forEach(tab => {
+        tab.classList.toggle("active-tab", tab.dataset.section === sectionId);
+    });
+
     document.getElementById("userPopup")?.classList.remove("show");
 
+    if (sectionId === "dashboard-section") loadDashboardOrderTables();
     if (sectionId === "products-section") displayProducts();
     if (sectionId === "orders-section") getRecentOrders();
     if (sectionId === "assigned-section") loadAssignedItems();
 }
+
+let dashboardOrdersCache = [];
+let currentSummaryType = null;
+let currentSummaryFiltered = [];
+let currentSummaryPage = 1;
+const SUMMARY_PAGE_SIZE = 5;
+
+function formatSellerDateOnly(dateVal) {
+    if (!dateVal) return "-";
+    const d = new Date(dateVal);
+    if (Number.isNaN(d.getTime())) {
+        return String(dateVal).split("T")[0] || "-";
+    }
+    return d.toLocaleDateString();
+}
+
+function toISODateKey(dateVal) {
+    if (!dateVal) return "";
+    const str = String(dateVal);
+    if (/^\d{4}-\d{2}-\d{2}/.test(str)) {
+        return str.slice(0, 10);
+    }
+    const d = new Date(dateVal);
+    if (Number.isNaN(d.getTime())) return "";
+    const yyyy = d.getFullYear();
+    const mm = String(d.getMonth() + 1).padStart(2, "0");
+    const dd = String(d.getDate()).padStart(2, "0");
+    return `${yyyy}-${mm}-${dd}`;
+}
+
+function getSummaryDatasets() {
+    const detailsRows = dashboardOrdersCache.filter(order => {
+        const ordStatus = String(order.order_status || "order placed").trim().toLowerCase();
+        return ordStatus !== "cancelled" && Boolean(order.agent_name);
+    });
+    const cancelledRows = dashboardOrdersCache.filter(order => {
+        const ordStatus = String(order.order_status || "").trim().toLowerCase();
+        return ordStatus === "cancelled";
+    });
+    const statusRows = dashboardOrdersCache.filter(order => {
+        const ordStatus = String(order.order_status || "order placed").trim().toLowerCase();
+        return ordStatus !== "cancelled" && !order.agent_name;
+    });
+    const returnedRows = dashboardOrdersCache.filter(order => {
+        const ordStatus = String(order.order_status || "").trim().toLowerCase();
+        const delStatus = String(order.delivery_status || "").trim().toLowerCase();
+        return (
+            ordStatus === "returned" ||
+            ordStatus === "return requested" ||
+            delStatus === "returned" ||
+            delStatus === "return requested"
+        );
+    });
+    return { detailsRows, cancelledRows, statusRows, returnedRows };
+}
+
+async function loadDashboardOrderTables() {
+    const email = localStorage.getItem("email");
+    try {
+        const response = await fetch(
+            `http://localhost:5000/seller/dashboardOrders?email=${encodeURIComponent(email)}`
+        );
+        const data = await response.json();
+
+        if (!response.ok || !Array.isArray(data)) {
+            throw new Error("Failed to fetch dashboard orders");
+        }
+
+        dashboardOrdersCache = data;
+        const { detailsRows, cancelledRows, statusRows, returnedRows } = getSummaryDatasets();
+
+        const detailsEl = document.getElementById("dashOrderDetailsCount");
+        const cancelledEl = document.getElementById("dashCancelledCount");
+        const statusEl = document.getElementById("dashOrderStatusCount");
+        const returnedEl = document.getElementById("dashReturnedCount");
+
+        if (detailsEl) detailsEl.textContent = detailsRows.length;
+        if (cancelledEl) cancelledEl.textContent = cancelledRows.length;
+        if (statusEl) statusEl.textContent = statusRows.length;
+        if (returnedEl) returnedEl.textContent = returnedRows.length;
+
+        const healthEl = document.getElementById("sellerHealthBadge");
+        if (healthEl) {
+            const activeTotal = detailsRows.length + statusRows.length;
+            const deliveredCount = detailsRows.filter(r =>
+                String(r.delivery_status || r.order_status || "").trim().toLowerCase() === "delivered"
+            ).length;
+            const pct = activeTotal > 0 ? Math.round((deliveredCount / activeTotal) * 100) : 100;
+            healthEl.textContent = `Fulfillment Rate: ${pct}% (${deliveredCount}/${activeTotal})`;
+        }
+
+        if (currentSummaryType) {
+            applySummaryFilters();
+        }
+    } catch (error) {
+        console.error("Dashboard order tables error:", error);
+    }
+}
+
+function openOrderSummaryModal(type) {
+    currentSummaryType = type;
+    currentSummaryPage = 1;
+
+    const modal = document.getElementById("orderSummaryModal");
+    const titleEl = document.getElementById("orderSummaryTitle");
+    const statusWrap = document.getElementById("summaryStatusFilterWrap");
+    const statusSelect = document.getElementById("summaryStatusFilter");
+
+    document.getElementById("summaryStartDate").value = "";
+    document.getElementById("summaryEndDate").value = "";
+    if (statusSelect) statusSelect.value = "All";
+
+    if (type === "details") {
+        titleEl.textContent = "Order Details (Assigned Orders)";
+        if (statusWrap) statusWrap.style.display = "block";
+    } else if (type === "cancelled") {
+        titleEl.textContent = "Cancelled Orders";
+        if (statusWrap) statusWrap.style.display = "none";
+    } else if (type === "status") {
+        titleEl.textContent = "Order Status (Pending Assignment)";
+        if (statusWrap) statusWrap.style.display = "none";
+    } else if (type === "returned") {
+        titleEl.textContent = "Returned & Return Requested Products";
+        if (statusWrap) statusWrap.style.display = "none";
+    }
+
+    applySummaryFilters();
+    if (modal) modal.style.display = "flex";
+}
+
+function closeOrderSummaryModal() {
+    currentSummaryType = null;
+    const modal = document.getElementById("orderSummaryModal");
+    if (modal) modal.style.display = "none";
+}
+
+function clearSummaryFilters() {
+    document.getElementById("summaryStartDate").value = "";
+    document.getElementById("summaryEndDate").value = "";
+    const statusSelect = document.getElementById("summaryStatusFilter");
+    if (statusSelect) statusSelect.value = "All";
+    applySummaryFilters();
+}
+
+function applySummaryFilters() {
+    if (!currentSummaryType) return;
+
+    const { detailsRows, cancelledRows, statusRows, returnedRows } = getSummaryDatasets();
+    let rows = [];
+    if (currentSummaryType === "details") rows = detailsRows;
+    else if (currentSummaryType === "cancelled") rows = cancelledRows;
+    else if (currentSummaryType === "status") rows = statusRows;
+    else if (currentSummaryType === "returned") rows = returnedRows;
+
+    const sdate = document.getElementById("summaryStartDate").value;
+    const edate = document.getElementById("summaryEndDate").value;
+
+    if (sdate && edate && edate < sdate) {
+        alert("End date cannot be earlier than start date");
+        return;
+    }
+
+    rows = rows.filter(order => {
+        const key = toISODateKey(order.date);
+        if (sdate && (!key || key < sdate)) return false;
+        if (edate && (!key || key > edate)) return false;
+
+        if (currentSummaryType === "details") {
+            const statusFilter = document.getElementById("summaryStatusFilter")?.value || "All";
+            if (statusFilter !== "All") {
+                const deliv = String(order.delivery_status || "").trim().toLowerCase();
+                const ord = String(order.order_status || "").trim().toLowerCase();
+                const filterLower = statusFilter.toLowerCase();
+                if (filterLower === "shipped") {
+                    if (ord !== "shipped" && deliv !== "assigned") return false;
+                } else if (deliv !== filterLower && ord !== filterLower) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    });
+
+    currentSummaryFiltered = rows;
+    currentSummaryPage = 1;
+    renderOrderSummaryTable();
+}
+
+function formatSummaryStatusBadge(statusText) {
+    const raw = String(statusText || "Order Placed").trim();
+    const formatted = raw
+        .split(" ")
+        .map(w => w.charAt(0).toUpperCase() + w.slice(1))
+        .join(" ");
+    const lower = raw.toLowerCase();
+    let cls = "bg-primary";
+    if (lower === "delivered") cls = "bg-success";
+    else if (lower === "cancelled" || lower === "returned") cls = "bg-danger";
+    else if (lower.includes("return") || lower.includes("reach") || lower === "assigned") cls = "bg-warning text-dark";
+    return `<span class="badge ${cls}">${escapeSellerHTML(formatted)}</span>`;
+}
+
+function renderOrderSummaryTable() {
+    const thead = document.getElementById("orderSummaryThead");
+    const tbody = document.getElementById("orderSummaryTbody");
+    const pagEl = document.getElementById("orderSummaryPagination");
+    if (!thead || !tbody || !pagEl) return;
+
+    let colCount = 7;
+    if (currentSummaryType === "details") {
+        thead.innerHTML = `<tr><th>Order ID</th><th>Product Name</th><th>Customer</th><th>Agent</th><th>Order Status</th><th>Delivery Status</th><th>Date</th></tr>`;
+        colCount = 7;
+    } else if (currentSummaryType === "cancelled") {
+        thead.innerHTML = `<tr><th>Order ID</th><th>Product Name</th><th>Customer</th><th>Quantity</th><th>Price</th><th>Date</th><th>Status</th></tr>`;
+        colCount = 7;
+    } else if (currentSummaryType === "status") {
+        thead.innerHTML = `<tr><th>Order ID</th><th>Product Name</th><th>Customer</th><th>Quantity</th><th>Price</th><th>Date</th><th>Assign</th></tr>`;
+        colCount = 7;
+    } else if (currentSummaryType === "returned") {
+        thead.innerHTML = `<tr><th>Order ID</th><th>Product Name</th><th>Customer</th><th>Agent</th><th>Return Reason</th><th>Status</th><th>Date</th></tr>`;
+        colCount = 7;
+    }
+
+    const totalPages = Math.max(1, Math.ceil(currentSummaryFiltered.length / SUMMARY_PAGE_SIZE));
+    if (currentSummaryPage > totalPages) currentSummaryPage = totalPages;
+
+    const start = (currentSummaryPage - 1) * SUMMARY_PAGE_SIZE;
+    const pageRows = currentSummaryFiltered.slice(start, start + SUMMARY_PAGE_SIZE);
+
+    if (!pageRows.length) {
+        tbody.innerHTML = `<tr><td colspan="${colCount}" class="text-secondary py-4">No matching orders found.</td></tr>`;
+        pagEl.innerHTML = "";
+        return;
+    }
+
+    tbody.innerHTML = pageRows.map(order => {
+        const customer = escapeSellerHTML(order.customer_name || order.customer_email || "-");
+        const dateStr = escapeSellerHTML(formatSellerDateOnly(order.date));
+
+        if (currentSummaryType === "details") {
+            return `
+                <tr>
+                    <td>#${order.order_id}</td>
+                    <td>${escapeSellerHTML(order.productname)}</td>
+                    <td>${customer}</td>
+                    <td>${escapeSellerHTML(order.agent_name || "-")}</td>
+                    <td>${formatSummaryStatusBadge(order.order_status)}</td>
+                    <td>${formatSummaryStatusBadge(order.delivery_status || "Assigned")}</td>
+                    <td>${dateStr}</td>
+                </tr>
+            `;
+        }
+
+        if (currentSummaryType === "cancelled") {
+            return `
+                <tr>
+                    <td>#${order.order_id}</td>
+                    <td>${escapeSellerHTML(order.productname)}</td>
+                    <td>${customer}</td>
+                    <td>${order.quantity}</td>
+                    <td>₹${order.price}</td>
+                    <td>${dateStr}</td>
+                    <td><span class="badge bg-danger">Cancelled</span></td>
+                </tr>
+            `;
+        }
+
+        if (currentSummaryType === "status") {
+            return `
+                <tr>
+                    <td>#${order.order_id}</td>
+                    <td>${escapeSellerHTML(order.productname)}</td>
+                    <td>${customer}</td>
+                    <td>${order.quantity}</td>
+                    <td>₹${order.price}</td>
+                    <td>${dateStr}</td>
+                    <td>
+                        <button class="btn btn-primary btn-sm"
+                            data-order-id="${order.order_id}"
+                            data-product-name="${encodeURIComponent(order.productname || "")}"
+                            data-customer="${encodeURIComponent(order.customer_name || "")}"
+                            data-address="${encodeURIComponent(order.address || "No address")}"
+                            data-path="${encodeURIComponent(order.path || "")}"
+                            data-uemail="${encodeURIComponent(order.uemail || order.customer_email || "")}"
+                            onclick="assignAgent(this)">Assign Agent</button>
+                    </td>
+                </tr>
+            `;
+        }
+
+        const returnStatus = order.delivery_status || order.order_status || "Return Requested";
+        return `
+            <tr>
+                <td>#${order.order_id}</td>
+                <td>${escapeSellerHTML(order.productname)}</td>
+                <td>${customer}</td>
+                <td>${escapeSellerHTML(order.agent_name || "-")}</td>
+                <td class="small text-start">${escapeSellerHTML(order.return_reason || "Not specified")}</td>
+                <td>${formatSummaryStatusBadge(returnStatus)}</td>
+                <td>${dateStr}</td>
+            </tr>
+        `;
+    }).join("");
+
+    pagEl.innerHTML = "";
+    if (totalPages <= 1) return;
+
+    pagEl.innerHTML += `
+        <li class="page-item ${currentSummaryPage === 1 ? "disabled" : ""}">
+            <button class="page-link" onclick="changeSummaryPage(${currentSummaryPage - 1})">Previous</button>
+        </li>
+    `;
+    for (let i = 1; i <= totalPages; i++) {
+        pagEl.innerHTML += `
+            <li class="page-item ${currentSummaryPage === i ? "active" : ""}">
+                <button class="page-link" onclick="changeSummaryPage(${i})">${i}</button>
+            </li>
+        `;
+    }
+    pagEl.innerHTML += `
+        <li class="page-item ${currentSummaryPage === totalPages ? "disabled" : ""}">
+            <button class="page-link" onclick="changeSummaryPage(${currentSummaryPage + 1})">Next</button>
+        </li>
+    `;
+}
+
+function changeSummaryPage(page) {
+    const totalPages = Math.max(1, Math.ceil(currentSummaryFiltered.length / SUMMARY_PAGE_SIZE));
+    if (page < 1 || page > totalPages) return;
+    currentSummaryPage = page;
+    renderOrderSummaryTable();
+}
+
+document.getElementById("orderSummaryModal")?.addEventListener("click", function (event) {
+    if (event.target === this) {
+        closeOrderSummaryModal();
+    }
+});
 
 // =====================================================
 // COMMON HEADER
@@ -276,6 +635,7 @@ async function addQuantity(productId) {
         input.value = "";
 
         await loadStockCounts();
+        await loadProductReport();
 
         const title = document.getElementById("stockModalTitle").textContent;
 
@@ -304,7 +664,9 @@ async function loadRevenue(elementId, endpoint) {
         if (!response.ok) throw new Error("Revenue fetch failed");
 
         const data = await response.json();
-        const total = data.reduce((sum, item) => sum + Number(item.price || 0), 0);
+        const total = Array.isArray(data)
+            ? data.reduce((sum, item) => sum + Number(item.price || 0), 0)
+            : 0;
 
         document.getElementById(elementId).textContent =
             "₹" + total.toLocaleString("en-IN");
@@ -329,16 +691,18 @@ async function loadStockCounts() {
     const email = localStorage.getItem("email");
 
     try {
-        const [outResponse, lowResponse, availResponse] = await Promise.all([
+        const [outResponse, lowResponse, availResponse, prodResponse] = await Promise.all([
             fetch(`http://localhost:5000/seller/oosCount?email=${encodeURIComponent(email)}`),
             fetch(`http://localhost:5000/seller/lowCount?email=${encodeURIComponent(email)}`),
-            fetch(`http://localhost:5000/seller/availableCount?email=${encodeURIComponent(email)}`)
+            fetch(`http://localhost:5000/seller/availableCount?email=${encodeURIComponent(email)}`),
+            fetch(`http://localhost:5000/seller/products?email=${encodeURIComponent(email)}`)
         ]);
 
-        const [outData, lowData, availData] = await Promise.all([
+        const [outData, lowData, availData, prodData] = await Promise.all([
             outResponse.json(),
             lowResponse.json(),
-            availResponse.json()
+            availResponse.json(),
+            prodResponse.ok ? prodResponse.json() : []
         ]);
 
         document.getElementById("oosCount").textContent =
@@ -349,6 +713,19 @@ async function loadStockCounts() {
 
         document.getElementById("availCount").textContent =
             Array.isArray(availData) ? availData.length : 0;
+
+        const allProds = Array.isArray(prodData) ? prodData : [];
+        const totalQty = allProds.reduce((sum, p) => sum + (Number(p.total_quantity) || 0), 0);
+        const soldQty = allProds.reduce((sum, p) => sum + (Number(p.sold_quantity) || 0), 0);
+        const availQty = allProds.reduce((sum, p) => sum + (Number(p.available_quantity) || 0), 0);
+
+        const totalQtyEl = document.getElementById("totalQtyCount");
+        const soldQtyEl = document.getElementById("soldQtyCount");
+        const availQtyEl = document.getElementById("availableQtyCount");
+
+        if (totalQtyEl) totalQtyEl.textContent = totalQty;
+        if (soldQtyEl) soldQtyEl.textContent = soldQty;
+        if (availQtyEl) availQtyEl.textContent = availQty;
 
     } catch (error) {
         console.error("Stock count error:", error);
@@ -441,7 +818,7 @@ function displayProductReport() {
     const currentProducts = products.slice(start, start + rowsPerPage);
 
     if (!currentProducts.length) {
-        tbody.innerHTML = `<tr><td colspan="4">No products found</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="7">No products found</td></tr>`;
         document.getElementById("pagination").innerHTML = "";
         return;
     }
@@ -458,11 +835,18 @@ function displayProductReport() {
             availability = `<span class="text-success">Available</span>`;
         }
 
+        const availQty = Number(product.available_quantity) || 0;
+        const soldQty = Number(product.sold_quantity) || 0;
+        const totalQty = Number(product.total_quantity ?? (availQty + soldQty)) || 0;
+
         tbody.innerHTML += `
             <tr>
                 <td>${serialNumber}</td>
-                <td>${product.name}</td>
+                <td>${escapeSellerHTML(product.name)}</td>
                 <td>₹${product.price}</td>
+                <td class="fw-semibold">${totalQty}</td>
+                <td class="text-info fw-semibold">${soldQty}</td>
+                <td class="fw-semibold">${availQty}</td>
                 <td>${availability}</td>
             </tr>
         `;
@@ -673,11 +1057,29 @@ loadTopSellingChart();
 // ADD PRODUCT
 // =====================================================
 
+const addImageInput = document.getElementById("image");
+const addImagePreviewContainer = document.getElementById("addProductImagePreview");
+
+if (addImageInput && addImagePreviewContainer) {
+    addImageInput.addEventListener("change", function () {
+        addImagePreviewContainer.innerHTML = "";
+        const files = Array.from(this.files || []).slice(0, 10);
+        if (!files.length) return;
+
+        files.forEach(file => {
+            const img = document.createElement("img");
+            img.src = URL.createObjectURL(file);
+            img.alt = "Product Preview";
+            addImagePreviewContainer.appendChild(img);
+        });
+    });
+}
+
 async function addproducts() {
     const prodname = document.getElementById("productName").value.trim();
     const price = document.getElementById("price").value.trim();
     const description = document.getElementById("description").value.trim();
-    const imageFile = document.getElementById("image").files[0];
+    const imageFiles = Array.from(document.getElementById("image").files || []);
     const discount = document.getElementById("discount").value.trim();
     const availQuan = document.getElementById("availQuan").value.trim();
 
@@ -713,7 +1115,11 @@ async function addproducts() {
         showError("availQuantity-err", "! Available quantity must be at least 1");
     }
 
-    if (!imageFile) showError("img-errmsg", "! Please upload a product image");
+    if (imageFiles.length === 0) {
+        showError("img-errmsg", "! Please upload at least one product image");
+    } else if (imageFiles.length > 10) {
+        showError("img-errmsg", "! You can upload a maximum of 10 images");
+    }
 
     if (invalid) return;
 
@@ -723,7 +1129,9 @@ async function addproducts() {
     formData.append("prodname", prodname);
     formData.append("price", price);
     formData.append("description", description);
-    formData.append("image", imageFile);
+    imageFiles.forEach(file => {
+        formData.append("images", file);
+    });
     formData.append("email", email);
     formData.append("discount", discount === "" ? 0 : discount);
     formData.append("availQuan", availQuan);
@@ -741,11 +1149,15 @@ async function addproducts() {
             return;
         }
 
-        alert(data.msg || "Product added successfully");
+        alert(data.msg || "Product submitted for admin approval!");
         document.getElementById("productForm").reset();
+        if (addImagePreviewContainer) {
+            addImagePreviewContainer.innerHTML = "";
+        }
 
         await loadProductReport();
         await loadStockCounts();
+        await loadProductReport();
         await loadTopSellingProducts();
 
     } catch (error) {
@@ -757,6 +1169,233 @@ async function addproducts() {
 // =====================================================
 // VIEW PRODUCTS / EDIT PRODUCTS
 // =====================================================
+
+let sellerProductsCache = [];
+let activeListingTab = "all";
+
+function setListingTab(tabKey) {
+    activeListingTab = tabKey || "all";
+    document.querySelectorAll(".listing-tab-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.tab === activeListingTab);
+    });
+    renderSellerProductsTable();
+}
+
+function updateListingTabCounts() {
+    const all = sellerProductsCache || [];
+    const counts = {
+        all: all.length,
+        active: 0,
+        pending: 0,
+        blocked: 0,
+        inactive: 0
+    };
+
+    all.forEach(p => {
+        const approval = String(p.approval_status || "approved").trim().toLowerCase();
+        const avail = Number(p.available_quantity) || 0;
+        if (approval === "pending") counts.pending++;
+        else if (approval === "rejected") counts.blocked++;
+        else if (avail === 0) counts.inactive++;
+        else counts.active++;
+    });
+
+    const map = {
+        tabCountAll: counts.all,
+        tabCountActive: counts.active,
+        tabCountPending: counts.pending,
+        tabCountBlocked: counts.blocked,
+        tabCountInactive: counts.inactive
+    };
+    Object.entries(map).forEach(([id, val]) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = val;
+    });
+}
+
+function getQualityBadgeInfo(ratingVal) {
+    const r = Number(ratingVal) || 0;
+    if (r >= 4) return { label: "Good", cls: "text-success" };
+    if (r >= 2.5) return { label: "Average", cls: "text-warning" };
+    if (r > 0) return { label: "Needs Review", cls: "text-danger" };
+    return { label: "New", cls: "text-primary" };
+}
+
+function getFilteredListings() {
+    const query = (document.getElementById("sellerProductSearch")?.value || "").trim().toLowerCase();
+    const stockFilter = document.getElementById("sellerProductFilter")?.value || "all";
+    const sortBy = document.getElementById("sellerProductSort")?.value || "default";
+
+    let filtered = (sellerProductsCache || []).filter(product => {
+        const nameMatch = !query ||
+            String(product.name || "").toLowerCase().includes(query) ||
+            String(product.id || "").includes(query);
+
+        const approval = String(product.approval_status || "approved").trim().toLowerCase();
+        const availQty = Number(product.available_quantity) || 0;
+
+        let tabMatch = true;
+        if (activeListingTab === "active") tabMatch = approval === "approved" && availQty > 0;
+        else if (activeListingTab === "pending") tabMatch = approval === "pending";
+        else if (activeListingTab === "blocked") tabMatch = approval === "rejected";
+        else if (activeListingTab === "inactive") tabMatch = approval === "approved" && availQty === 0;
+
+        let stockMatch = true;
+        if (stockFilter === "available") stockMatch = availQty >= 6;
+        else if (stockFilter === "low") stockMatch = availQty > 0 && availQty < 6;
+        else if (stockFilter === "out") stockMatch = availQty === 0;
+
+        return nameMatch && tabMatch && stockMatch;
+    });
+
+    if (sortBy === "price-asc") {
+        filtered = [...filtered].sort((a, b) => (Number(a.price) || 0) - (Number(b.price) || 0));
+    } else if (sortBy === "price-desc") {
+        filtered = [...filtered].sort((a, b) => (Number(b.price) || 0) - (Number(a.price) || 0));
+    } else if (sortBy === "stock-asc") {
+        filtered = [...filtered].sort((a, b) => (Number(a.available_quantity) || 0) - (Number(b.available_quantity) || 0));
+    } else if (sortBy === "stock-desc") {
+        filtered = [...filtered].sort((a, b) => (Number(b.available_quantity) || 0) - (Number(a.available_quantity) || 0));
+    } else if (sortBy === "rating-desc") {
+        filtered = [...filtered].sort((a, b) => (Number(b.rating) || 0) - (Number(a.rating) || 0));
+    }
+
+    return filtered;
+}
+
+function exportSellerListingsCSV() {
+    const rows = getFilteredListings();
+    if (!rows.length) {
+        alert("No listings to download.");
+        return;
+    }
+
+    const csvEscape = val => `"${String(val ?? "").replace(/"/g, '""')}"`;
+    const headers = ["ID", "Product Name", "Listing Price", "Discount %", "Total Quantity", "Sold Quantity", "Available Quantity", "Returns", "Rating", "Approval Status"];
+    const lines = [
+        headers.join(","),
+        ...rows.map(p => [
+            p.id,
+            p.name,
+            p.price,
+            p.discount || 0,
+            p.total_quantity ?? ((Number(p.available_quantity) || 0) + (Number(p.sold_quantity) || 0)),
+            p.sold_quantity || 0,
+            p.available_quantity || 0,
+            p.returned_quantity || 0,
+            Number(p.rating || 0).toFixed(1),
+            p.approval_status || "approved"
+        ].map(csvEscape).join(","))
+    ];
+
+    const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `seller-listings-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+}
+
+function renderSellerProductsTable() {
+    const table = document.getElementById("product-table");
+    const countEl = document.getElementById("sellerProductCount");
+
+    if (!table) return;
+    updateListingTabCounts();
+    table.innerHTML = "";
+
+    const filtered = getFilteredListings();
+
+    if (countEl) {
+        countEl.textContent = `${filtered.length} ${filtered.length === 1 ? "item" : "items"}`;
+    }
+
+    if (!filtered.length) {
+        table.innerHTML = `
+            <tr><td colspan="6" class="text-center text-secondary py-4">No matching listings found</td></tr>
+        `;
+        return;
+    }
+
+    filtered.forEach(product => {
+        const row = document.createElement("tr");
+
+        const approval = String(product.approval_status || "approved").trim().toLowerCase();
+        let availability = "";
+        if (approval === "pending") {
+            availability = '<span class="badge bg-warning text-dark">Pending Approval</span>';
+        } else if (approval === "rejected") {
+            availability = '<span class="badge bg-danger">Blocked / Rejected</span>';
+        } else if (Number(product.available_quantity) === 0) {
+            availability = '<span class="text-danger fw-semibold small">Out of stock</span>';
+        } else if (Number(product.available_quantity) < 6) {
+            availability = '<span class="text-warning fw-semibold small">Low stock</span>';
+        } else {
+            availability = '<span class="text-success fw-semibold small">Stock available</span>';
+        }
+
+        const availQty = Number(product.available_quantity) || 0;
+        const soldQty = Number(product.sold_quantity) || 0;
+        const totalQty = Number(product.total_quantity ?? (availQty + soldQty)) || 0;
+        const returnedQty = Number(product.returned_quantity) || 0;
+        const mrp = Number(product.price) || 0;
+        const discountPct = Number(product.discount) || 0;
+        const finalPrice = mrp - (mrp * discountPct / 100);
+        const quality = getQualityBadgeInfo(product.rating);
+
+        row.innerHTML = `
+            <td style="min-width:240px;">
+                <div class="d-flex align-items-center gap-3">
+                    <img src="${normalizeSellerMediaUrl(product.path)}" width="58" height="58" class="rounded border" style="object-fit:cover; flex-shrink:0;" onerror="this.style.display='none'">
+                    <div class="text-start">
+                        <div class="fw-bold">${escapeSellerHTML(product.name)}</div>
+                        <div class="small text-secondary text-truncate" style="max-width:210px;">${escapeSellerHTML(product.description || "")}</div>
+                        <div class="small text-primary fw-semibold">SKU #${product.id}</div>
+                    </div>
+                </div>
+            </td>
+            <td>
+                <div class="listing-price-box">
+                    <div>Listing: <strong>&#8377;${mrp}</strong></div>
+                    <div>Final: <strong class="text-success">&#8377;${finalPrice.toFixed(0)}</strong> ${discountPct > 0 ? `<span class="text-secondary">(-${discountPct}%)</span>` : ""}</div>
+                </div>
+            </td>
+            <td style="min-width:170px;">
+                <div class="fw-bold">${availQty} units avail</div>
+                <div class="small text-secondary">Total: <b>${totalQty}</b> &middot; Sold: <b class="text-info">${soldQty}</b></div>
+                <div>${availability}</div>
+            </td>
+            <td>
+                <span class="badge ${returnedQty > 0 ? "bg-danger-subtle text-danger" : "bg-light text-secondary border"}">
+                    ${returnedQty > 0 ? `${returnedQty} returned` : "0 returns"}
+                </span>
+            </td>
+            <td>
+                <div class="listing-quality-pill">
+                    <span class="fw-bold ${quality.cls}">${quality.label}</span>
+                    <span class="text-secondary">&#9733; ${Number(product.rating || 0).toFixed(1)}</span>
+                </div>
+            </td>
+            <td class="text-center">
+                <button class="btn btn-outline-primary btn-sm d-inline-flex align-items-center gap-1"
+                    data-description="${encodeURIComponent(product.description || "")}"
+                    data-product-name="${encodeURIComponent(product.name)}"
+                    data-price="${mrp}"
+                    data-available-quantity="${availQty}"
+                    onclick="edit(this)"
+                    title="Edit Listing">
+                    <span class="material-symbols-outlined" style="font-size:16px;">edit</span>
+                    <span>Edit</span>
+                </button>
+            </td>
+        `;
+
+        table.appendChild(row);
+    });
+}
 
 async function displayProducts() {
     const email = localStorage.getItem("email");
@@ -772,62 +1411,11 @@ async function displayProducts() {
         if (!response.ok) throw new Error("Failed to load products");
 
         const data = await response.json();
-
-        const assignedResponse = await fetch(
-            `http://localhost:5000/agent/assigneditems?email=${encodeURIComponent(email)}`
-        );
-
-        const assignedData = await assignedResponse.json();
-
-        if (!assignedResponse.ok || !Array.isArray(assignedData)) {
-            throw new Error("Assigned items API failed");
-        }
-
-        const assignedNames = assignedData.map(item =>
-            String(item.product_name || "").toLowerCase()
-        );
-
-        const unassignedProducts = data.filter(product =>
-            !assignedNames.includes(String(product.name || "").toLowerCase())
-        );
-
-        if (!unassignedProducts.length) {
-            table.innerHTML = `
-                <tr><td colspan="6" class="text-center">All products are assigned</td></tr>
-            `;
-            return;
-        }
-
-        unassignedProducts.forEach(product => {
-            const row = document.createElement("tr");
-
-            let availability = "";
-            if (product.available_quantity == 0) {
-                availability = '<span class="text-danger">Out of stock</span>';
-            } else if (product.available_quantity < 6) {
-                availability = '<span class="text-warning">Low stock</span>';
-            } else {
-                availability = '<span class="text-success">Stock available</span>';
-            }
-
-            row.innerHTML = `
-                <td><img src="http://localhost:5000/${product.path}" width="70" height="70" style="object-fit:cover"></td>
-                <td>${product.name}</td>
-                <td>₹${product.price}</td>
-                <td>${product.available_quantity}</td>
-                <td>${availability}</td>
-                <td>
-                    <button class="btn btn-primary btn-sm"
-                        data-description="${encodeURIComponent(product.description || "")}"
-                        data-product-name="${encodeURIComponent(product.name)}"
-                        onclick="edit(this)">Edit</button>
-                </td>
-            `;
-
-            table.appendChild(row);
-        });
+        sellerProductsCache = Array.isArray(data) ? data : [];
+        renderSellerProductsTable();
     } catch (error) {
         console.error("View products error:", error);
+        sellerProductsCache = [];
         table.innerHTML = `<tr><td colspan="6">Unable to load products</td></tr>`;
     }
 }
@@ -835,13 +1423,12 @@ async function displayProducts() {
 let selectedProductName = "";
 
 function edit(button) {
-    const row = button.closest("tr");
     const popup = document.getElementById("popup");
 
-    selectedProductName = decodeURIComponent(button.dataset.productName || row.cells[1].textContent);
+    selectedProductName = decodeURIComponent(button.dataset.productName || "");
 
-    const price = row.cells[2].textContent.replace("₹", "").trim();
-    const quantity = row.cells[3].textContent.trim();
+    const price = button.dataset.price ?? "";
+    const quantity = button.dataset.availableQuantity ?? "0";
     const description = decodeURIComponent(button.dataset.description || "");
 
     document.getElementById("editProductName").value = selectedProductName;
@@ -888,6 +1475,7 @@ async function change() {
                 changedProdName,
                 changedDes,
                 changedPrice,
+                changedQuantity,
                 productName: selectedProductName
             })
         });
@@ -902,6 +1490,8 @@ async function change() {
         alert(data.msg || "Product updated");
         back();
         await displayProducts();
+        await loadProductReport();
+        await loadStockCounts();
         await loadProductReport();
     } catch (error) {
         console.error("Edit product error:", error);
@@ -944,9 +1534,9 @@ async function getRecentOrders() {
 
             wrapper.innerHTML = `
                 <div class="order-card">
-                    <img src="http://localhost:5000/${product.path}" alt="Product">
-                    <h5>Order By: <span class="text-secondary">${product.names}, ${product.address}</span></h5>
-                    <button class="btn btn-primary"
+                    <img src="${normalizeSellerMediaUrl(product.path)}" alt="Product">
+                    <h5><strong>${escapeSellerHTML(product.name)}</strong><br><span class="text-secondary small">Order by ${escapeSellerHTML(product.names)}, ${escapeSellerHTML(product.address)}</span></h5>
+                    <button class="btn btn-primary w-100"
                         data-order-id="${product.id}"
                         data-product-name="${encodeURIComponent(product.name)}"
                         data-customer="${encodeURIComponent(product.names)}"
@@ -970,6 +1560,38 @@ async function getRecentOrders() {
 // ORDER REPORT SEARCH
 // =====================================================
 
+let lastOrderReportRows = [];
+
+function exportOrderReportCSV() {
+    if (!lastOrderReportRows.length) {
+        alert("No report rows to export. Run a date search first.");
+        return;
+    }
+
+    const csvEscape = val => `"${String(val ?? "").replace(/"/g, '""')}"`;
+    const headers = ["Order ID", "Product Name", "Quantity", "Price", "Date"];
+    const lines = [
+        headers.join(","),
+        ...lastOrderReportRows.map(order => [
+            order.id,
+            order.productname,
+            order.quantity,
+            order.price,
+            order.date ? String(order.date).split("T")[0] : ""
+        ].map(csvEscape).join(","))
+    ];
+
+    const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `order-report-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+}
+
 async function search() {
     const sdate = document.getElementById("Start-Date").value;
     const edate = document.getElementById("End-Date").value;
@@ -977,6 +1599,7 @@ async function search() {
     const email = localStorage.getItem("email");
     const ferr = document.getElementById("filter-err");
     const rcontent = document.getElementById("report-content");
+    const exportBtn = document.getElementById("exportOrderReportBtn");
 
     if (!sdate) {
         alert("Please select a start date");
@@ -1003,12 +1626,16 @@ async function search() {
         fresult.innerHTML = "";
 
         if (!Array.isArray(data) || data.length === 0) {
+            lastOrderReportRows = [];
+            if (exportBtn) exportBtn.disabled = true;
             ferr.textContent = "No Matched Result !!";
             ferr.style.display = "block";
             rcontent.style.display = "none";
             return;
         }
 
+        lastOrderReportRows = data;
+        if (exportBtn) exportBtn.disabled = false;
         ferr.style.display = "none";
         rcontent.style.display = "block";
 
@@ -1016,7 +1643,7 @@ async function search() {
             fresult.innerHTML += `
                 <tr>
                     <td>${order.id}</td>
-                    <td>${order.productname}</td>
+                    <td>${escapeSellerHTML(order.productname)}</td>
                     <td>${order.quantity}</td>
                     <td>${order.price}</td>
                     <td>${order.date ? order.date.split("T")[0] : ""}</td>
@@ -1025,6 +1652,8 @@ async function search() {
         });
     } catch (error) {
         console.error("Order report error:", error);
+        lastOrderReportRows = [];
+        if (exportBtn) exportBtn.disabled = true;
         ferr.textContent = "Unable to load report";
         ferr.style.display = "block";
         rcontent.style.display = "none";
@@ -1118,7 +1747,7 @@ async function loadAssignedItems() {
                         data-product-name="${encodeURIComponent(item.product_name)}"
                         data-agent-name="${encodeURIComponent(item.agent_name)}"
                         onclick="editAssignedAgent(this)">
-                        Edit
+                        Change
                     </button>
                 `;
 
@@ -1140,15 +1769,15 @@ async function loadAssignedItems() {
             }
 
             row.innerHTML = `
-                <td>${item.order_id}</td>
-                <td>${item.product_name}</td>
-                <td class="agent-name">${item.agent_name}</td>
+                <td>#${item.order_id}</td>
+                <td>${escapeSellerHTML(item.product_name)}</td>
+                <td class="agent-name">${escapeSellerHTML(item.agent_name)}</td>
                 <td>₹${item.price}</td>
-                <td>${item.address}</td>
+                <td>${escapeSellerHTML(item.address)}</td>
                 <td>
-                    <img src="http://localhost:5000/${item.path}"
-                        width="60"
-                        height="60"
+                    <img src="${normalizeSellerMediaUrl(item.path)}"
+                        width="56"
+                        height="56"
                         style="object-fit:cover">
                 </td>
                 <td>${actionContent}</td>
@@ -1316,7 +1945,7 @@ async function assign() {
         }
 
         await fetch(
-            `http://localhost:5000/updateStatus?email=${encodeURIComponent(uemail)}&prod=${encodeURIComponent(productName)}`
+            `http://localhost:5000/updateStatus?email=${encodeURIComponent(uemail)}&prod=${encodeURIComponent(productName)}&orderId=${encodeURIComponent(order_id)}`
         );
 
         alert(data.msg || "Agent assigned successfully");
@@ -1327,6 +1956,8 @@ async function assign() {
         await displayProducts();
         await loadAssignedItems();
         await loadStockCounts();
+        await loadProductReport();
+        await loadDashboardOrderTables();
     } catch (error) {
         console.error("Assignment error:", error);
         alert("Unable to connect to server");
@@ -1427,11 +2058,19 @@ updateProfileForm.addEventListener("submit", async function (event) {
 
     const email = localStorage.getItem("email");
     const message = document.getElementById("profileUpdateMessage");
+    const phoneVal = document.getElementById("updatePhone").value.trim();
+
+    if (!/^\d{10}$/.test(phoneVal)) {
+        message.textContent = "Enter a valid 10-digit phone number.";
+        message.className = "text-danger mt-2";
+        return;
+    }
+
     const formData = new FormData();
 
     formData.append("email", email);
-    formData.append("business_name", document.getElementById("updateBusinessName").value);
-    formData.append("phone", document.getElementById("updatePhone").value);
+    formData.append("business_name", document.getElementById("updateBusinessName").value.trim());
+    formData.append("phone", phoneVal);
 
     const profilePhotoFile = document.getElementById("updateProfilePhoto").files[0];
     const businessLogoFile = document.getElementById("updateBusinessLogo").files[0];

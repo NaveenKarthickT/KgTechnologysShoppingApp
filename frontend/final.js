@@ -30,6 +30,77 @@ const receivedUsername = localStorage.getItem("username");
 
 const receivedEmail = localStorage.getItem("email");
 
+function isGuestUser() {
+    return !localStorage.getItem("email");
+}
+
+function getGuestCart() {
+    try {
+        const parsed = JSON.parse(localStorage.getItem("guestCart") || "[]");
+        return Array.isArray(parsed) ? parsed : [];
+    } catch (_err) {
+        return [];
+    }
+}
+
+function saveGuestCart(items) {
+    localStorage.setItem("guestCart", JSON.stringify(Array.isArray(items) ? items : []));
+}
+
+function openGuestAuthModal(message) {
+    const modal = document.getElementById("guestAuthModal");
+    const msgEl = document.getElementById("guestAuthModalMsg");
+    if (msgEl && message) msgEl.textContent = message;
+    if (modal) {
+        modal.classList.add("show");
+    } else {
+        window.location.href = "index.html";
+    }
+}
+
+function closeGuestAuthModal() {
+    document.getElementById("guestAuthModal")?.classList.remove("show");
+}
+
+function goToLoginFromGuest(mode = "login") {
+    localStorage.removeItem("guestMode");
+    if (mode === "register") {
+        localStorage.setItem("openRegister", "true");
+    }
+    window.location.href = "index.html";
+}
+
+function initGuestModeUI() {
+    const isGuest = isGuestUser();
+    const banner = document.getElementById("guestWelcomeBanner");
+    if (banner) banner.style.display = isGuest ? "block" : "none";
+
+    const guestSignIn = document.getElementById("guestSignInMenuOption");
+    const resetOpt = document.getElementById("resetPassMenuOption");
+    const profileOpt = document.getElementById("profileChangesMenuOption");
+    const divider = document.getElementById("accountMenuDivider");
+    const logoutOpt = document.getElementById("logoutMenuOption");
+
+    if (guestSignIn) guestSignIn.style.display = isGuest ? "flex" : "none";
+    if (resetOpt) resetOpt.style.display = isGuest ? "none" : "flex";
+    if (profileOpt) profileOpt.style.display = isGuest ? "none" : "flex";
+    if (divider) divider.style.display = isGuest ? "none" : "block";
+    if (logoutOpt) logoutOpt.style.display = isGuest ? "none" : "flex";
+}
+
+function normalizeAssetUrl(path) {
+    if (!path) return "";
+    const cleaned = String(path).replace(/\\/g, "/").replace(/^\/+/, "");
+    return `http://localhost:5000/${cleaned}`;
+}
+
+function setActiveNav(activeId) {
+    ["navWishlist", "navCart", "navOrders"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.classList.toggle("active-nav", id === activeId);
+    });
+}
+
 // =========================================
 // COMMON MESSAGE
 // =========================================
@@ -59,6 +130,19 @@ function showCartMessage(message, success) {
 // =========================================
 
 async function getCartCount() {
+
+    if (isGuestUser()) {
+        const guestCart = getGuestCart();
+        actualcount = guestCart.reduce((sum, item) => sum + (Number(item.quantity) || 1), 0);
+        if (actualcount <= 0) {
+            count.style.display = "none";
+        } else {
+            count.textContent = actualcount;
+            count.style.display = "block";
+        }
+        localStorage.setItem("actualCount", actualcount);
+        return;
+    }
 
     try {
 
@@ -116,6 +200,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
     }
 
+    initGuestModeUI();
+
 });
 
 // =========================================
@@ -124,7 +210,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
 function addQuan(btn) {
 
+    const stepper = btn.closest(".qty-stepper");
+    if (stepper && stepper.classList.contains("disabled")) return;
+
     const input = btn.parentElement.querySelector("input");
+    if (input.disabled) return;
 
     input.value = Number(input.value) + 1;
 
@@ -132,7 +222,11 @@ function addQuan(btn) {
 
 function delQuan(btn) {
 
+    const stepper = btn.closest(".qty-stepper");
+    if (stepper && stepper.classList.contains("disabled")) return;
+
     const input = btn.parentElement.querySelector("input");
+    if (input.disabled) return;
 
     if (Number(input.value) > 1) {
 
@@ -147,106 +241,285 @@ function delQuan(btn) {
 // =========================================
 
 const search = document.getElementById("search");
+let activeQuickProductFilter = "all";
 
-search.addEventListener("input", function () {
+function setQuickProductFilter(filterKey, btnEl) {
+    activeQuickProductFilter = filterKey || "all";
+    document.querySelectorAll(".store-filter-chip").forEach(chip => {
+        chip.classList.toggle("active", chip.dataset.filter === activeQuickProductFilter);
+    });
+    applyProductFilters();
+}
 
-    const value = search.value.trim().toLowerCase();
+function getEffectiveDealPrice(product) {
+    const price = Number(product?.price) || 0;
+    const discount = Number(product?.discount) || 0;
+    return price - (price * discount / 100);
+}
 
-    const productCards = document.querySelectorAll("#container .col-md-3");
+function renderFilteredProductGrid(list) {
+    const container = document.getElementById("container");
+    if (!container) return;
+    container.innerHTML = "";
 
-    // Detect price filter keywords
+    list.forEach(product => {
+        const divouter = document.createElement("div");
+        const divinner = document.createElement("div");
+        divouter.className = "col-12 col-sm-6 col-lg-4 col-xl-3 mb-4";
+        divinner.className = "product-card";
+
+        divinner.addEventListener("click", function (event) {
+            if (
+                event.target.closest("button") ||
+                event.target.closest(".inc") ||
+                event.target.closest(".dec") ||
+                event.target.closest("input") ||
+                event.target.closest(".wishlist-btn")
+            ) {
+                return;
+            }
+            showProductModal(product);
+        });
+
+        const availableQty = Number(product.available_quantity) || 0;
+        const isOutOfStock = availableQty <= 0;
+        const productImages = getProductImages(product);
+        const firstImage = productImages[0] || normalizeAssetUrl(product.path);
+        const hasMultiImages = productImages.length > 1;
+        const mrp = Number(product.price) || 0;
+        const discountPct = Number(product.discount) || 0;
+        const dealPrice = getEffectiveDealPrice(product);
+
+        divinner.innerHTML = `
+            <div class="wishlist-button-container">
+                <button
+                    class="wishlist-btn ${wishlistIds.has(Number(product.id)) ? "wishlisted" : ""}"
+                    data-product-id="${product.id}"
+                    onclick="event.stopPropagation(); toggleWishlist(${Number(product.id)}, this)"
+                    title="Add to Wishlist">
+                    ${wishlistIds.has(Number(product.id)) ? "♥" : "♡"}
+                </button>
+            </div>
+
+            <div class="card-image-wrap">
+                <img src="${firstImage}" alt="${escapeReviewHTML(product.name)}" class="card-main-img">
+                ${hasMultiImages ? `
+                    <button type="button" class="img-nav-btn prev" aria-label="Previous image">&#10094;</button>
+                    <button type="button" class="img-nav-btn next" aria-label="Next image">&#10095;</button>
+                    <span class="img-counter-badge">1/${productImages.length}</span>
+                ` : ""}
+            </div>
+
+            ${discountPct > 0 ? `<span class="deal-badge-pill">-${discountPct}% Limited Deal</span>` : ""}
+
+            <h5>${escapeReviewHTML(product.name)}</h5>
+
+            <p class="product-card-price">
+                &#8377;${dealPrice.toFixed(discountPct > 0 ? 0 : 0)}
+                ${discountPct > 0 ? `<span class="price-mrp-strike">&#8377;${mrp}</span>` : ""}
+            </p>
+
+            <p class="product-card-desc">${escapeReviewHTML(product.description || "")}</p>
+
+            <div class="product-card-rating">
+                <span>⭐ ${Number(product.rating || 0).toFixed(1)}</span>
+            </div>
+
+            <div class="delivery-promise-line">
+                <span class="material-symbols-outlined" style="font-size:15px;">local_shipping</span>
+                <span>FREE Delivery &middot; 7-Day Returns</span>
+            </div>
+
+            <div class="qty-row text-secondary">
+                <label>Quantity</label>
+                <div class="qty-stepper ${isOutOfStock ? "disabled" : ""}">
+                    <span class="dec" onclick="delQuan(this)">−</span>
+                    <input type="number" value="${isOutOfStock ? 0 : 1}" min="${isOutOfStock ? 0 : 1}" class="quan-input" ${isOutOfStock ? "disabled" : ""}>
+                    <span class="inc" onclick="addQuan(this)">+</span>
+                </div>
+            </div>
+
+            <button class="btn btn-primary d-inline-flex align-items-center justify-content-center gap-1" onclick="cart(this)" ${isOutOfStock ? "disabled" : ""}>
+                <span class="material-symbols-outlined" style="font-size:18px;">add_shopping_cart</span>
+                <span>${isOutOfStock ? "Out of Stock" : "Add to Cart"}</span>
+            </button>
+
+            <p class="text-danger stockmsg">
+                ${isOutOfStock ? "Out of Stock" : `Only ${availableQty} left in stock`}
+            </p>
+        `;
+
+        divouter.appendChild(divinner);
+        container.appendChild(divouter);
+
+        if (hasMultiImages) {
+            let currentImgIdx = 0;
+            const cardImg = divinner.querySelector(".card-main-img");
+            const counterBadge = divinner.querySelector(".img-counter-badge");
+            const prevBtn = divinner.querySelector(".img-nav-btn.prev");
+            const nextBtn = divinner.querySelector(".img-nav-btn.next");
+
+            const updateCardImage = (nextIdx) => {
+                currentImgIdx = (nextIdx + productImages.length) % productImages.length;
+                if (cardImg) cardImg.src = productImages[currentImgIdx];
+                if (counterBadge) counterBadge.textContent = `${currentImgIdx + 1}/${productImages.length}`;
+            };
+
+            prevBtn?.addEventListener("click", (e) => {
+                e.stopPropagation();
+                updateCardImage(currentImgIdx - 1);
+            });
+
+            nextBtn?.addEventListener("click", (e) => {
+                e.stopPropagation();
+                updateCardImage(currentImgIdx + 1);
+            });
+        }
+
+        const stockmsg = divinner.querySelector(".stockmsg");
+        stockmsg.style.display = availableQty <= 5 ? "block" : "none";
+    });
+}
+
+function applyProductFilters() {
+    const value = (search?.value || "").trim().toLowerCase();
+    const sortVal = document.getElementById("productSortSelect")?.value || "featured";
 
     const aboveMatch = value.match(/above\s*\*(\d+)/);
-
     const belowMatch = value.match(/below\s*\*(\d+)/);
-
-    const abovePrice = aboveMatch
-        ? Number(aboveMatch[1])
-        : null;
-
-    const belowPrice = belowMatch
-        ? Number(belowMatch[1])
-        : null;
-
-    // Remove price filter text to get product name
+    const abovePrice = aboveMatch ? Number(aboveMatch[1]) : null;
+    const belowPrice = belowMatch ? Number(belowMatch[1]) : null;
 
     let productName = value
         .replace(/above\s*\*\d+/g, "")
         .replace(/below\s*\*\d+/g, "")
         .trim();
 
-    // Exact price search (only if no above/below keyword)
-
     const exactPriceMatch = !aboveMatch && !belowMatch
         ? productName.match(/\b\d+\b/)
         : null;
-
-    const exactPrice = exactPriceMatch
-        ? Number(exactPriceMatch[0])
-        : null;
-
-    // Remove exact price from product name
+    const exactPrice = exactPriceMatch ? Number(exactPriceMatch[0]) : null;
 
     if (exactPriceMatch) {
-
-        productName = productName
-            .replace(exactPriceMatch[0], "")
-            .trim();
-
+        productName = productName.replace(exactPriceMatch[0], "").trim();
     }
 
-    productCards.forEach(card => {
+    let filtered = (productsData || []).filter(product => {
+        const name = String(product.name || "").toLowerCase();
+        const price = Number(product.price) || 0;
+        const qty = Number(product.available_quantity) || 0;
+        const rating = Number(product.rating) || 0;
+        const discount = Number(product.discount) || 0;
 
-        const name = card.querySelector("h5").textContent.toLowerCase();
-
-        const product = productsData.find(item =>
-            item.name.toLowerCase() === name
-        );
-
-        if (!product) {
-
-            card.style.display = "none";
-
-            return;
-
-        }
-
-        const price = Number(product.price);
-
-        // Product name matching
-
-        const nameMatch =
-            productName === "" || name.includes(productName);
-
-        // Price matching
-
+        const nameMatch = productName === "" || name.includes(productName);
         let priceMatch = true;
+        if (abovePrice !== null) priceMatch = price > abovePrice;
+        if (belowPrice !== null) priceMatch = price < belowPrice;
+        if (exactPrice !== null) priceMatch = price === exactPrice;
 
-        if (abovePrice !== null) {
+        let chipMatch = true;
+        if (activeQuickProductFilter === "instock") chipMatch = qty > 0;
+        else if (activeQuickProductFilter === "toprated") chipMatch = rating >= 4;
+        else if (activeQuickProductFilter === "discounted") chipMatch = discount > 0;
 
-            priceMatch = price > abovePrice;
-
-        }
-
-        if (belowPrice !== null) {
-
-            priceMatch = price < belowPrice;
-
-        }
-
-        if (exactPrice !== null) {
-
-            priceMatch = price === exactPrice;
-
-        }
-
-        // Show or hide product
-
-        card.style.display = nameMatch && priceMatch ? "" : "none";
-
+        return nameMatch && priceMatch && chipMatch;
     });
 
-});
+    if (sortVal === "price-asc") {
+        filtered = [...filtered].sort((a, b) => getEffectiveDealPrice(a) - getEffectiveDealPrice(b));
+    } else if (sortVal === "price-desc") {
+        filtered = [...filtered].sort((a, b) => getEffectiveDealPrice(b) - getEffectiveDealPrice(a));
+    } else if (sortVal === "rating-desc") {
+        filtered = [...filtered].sort((a, b) => (Number(b.rating) || 0) - (Number(a.rating) || 0));
+    } else if (sortVal === "discount-desc") {
+        filtered = [...filtered].sort((a, b) => (Number(b.discount) || 0) - (Number(a.discount) || 0));
+    }
+
+    renderFilteredProductGrid(filtered);
+
+    const countEl = document.getElementById("productResultCount");
+    if (countEl) {
+        countEl.textContent = `${filtered.length} ${filtered.length === 1 ? "product" : "products"}`;
+    }
+
+    const noResultsEl = document.getElementById("noSearchResults");
+    if (noResultsEl) {
+        noResultsEl.style.display = (productsData.length > 0 && filtered.length === 0) ? "block" : "none";
+    }
+
+    const searchSponsoredStrip = document.getElementById("searchSponsoredStrip");
+    if (searchSponsoredStrip) {
+        searchSponsoredStrip.style.display = value.length > 0 ? "block" : "none";
+    }
+}
+
+search.addEventListener("input", applyProductFilters);
+
+// =========================================
+// AMAZON-STYLE STOREFRONT ADVERTISEMENTS
+// =========================================
+
+let storeAdCurrentIndex = 0;
+let storeAdTimer = null;
+
+function renderStoreAdSlide(index) {
+    const slides = document.querySelectorAll("#storeAdCarousel .store-ad-slide");
+    const dots = document.querySelectorAll("#storeAdDots .store-ad-dot");
+    if (!slides.length) return;
+
+    storeAdCurrentIndex = (index + slides.length) % slides.length;
+    slides.forEach((slide, idx) => {
+        slide.classList.toggle("active", idx === storeAdCurrentIndex);
+    });
+    dots.forEach((dot, idx) => {
+        dot.classList.toggle("active", idx === storeAdCurrentIndex);
+    });
+}
+
+function nextStoreAd() {
+    renderStoreAdSlide(storeAdCurrentIndex + 1);
+    restartStoreAdTimer();
+}
+
+function prevStoreAd() {
+    renderStoreAdSlide(storeAdCurrentIndex - 1);
+    restartStoreAdTimer();
+}
+
+function goToStoreAd(index) {
+    renderStoreAdSlide(index);
+    restartStoreAdTimer();
+}
+
+function applyAdSearchFilter(query) {
+    showProducts();
+    const searchInput = document.getElementById("search");
+    if (searchInput) {
+        searchInput.value = query || "";
+        searchInput.dispatchEvent(new Event("input"));
+    }
+    const productsContainer = document.getElementById("container");
+    if (productsContainer) {
+        productsContainer.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+}
+
+function restartStoreAdTimer() {
+    if (storeAdTimer) clearInterval(storeAdTimer);
+    storeAdTimer = setInterval(() => {
+        renderStoreAdSlide(storeAdCurrentIndex + 1);
+    }, 5000);
+}
+
+(function initStoreAdCarousel() {
+    const carousel = document.getElementById("storeAdCarousel");
+    if (!carousel) return;
+    carousel.addEventListener("mouseenter", () => {
+        if (storeAdTimer) clearInterval(storeAdTimer);
+    });
+    carousel.addEventListener("mouseleave", restartStoreAdTimer);
+    restartStoreAdTimer();
+})();
 
 // =========================================
 // HTML ESCAPE
@@ -293,6 +566,28 @@ async function addProductToCart(product, quantity) {
 
         return false;
 
+    }
+
+    if (isGuestUser()) {
+        const guestCart = getGuestCart();
+        if (guestCart.some(item => item.name === product.name)) {
+            showCartMessage("Product already added to cart!", false);
+            return false;
+        }
+        guestCart.push({
+            id: product.id,
+            name: product.name,
+            price: Number(product.price) || 0,
+            discount: Number(product.discount) || 0,
+            description: product.description || "",
+            path: product.path || "",
+            available_quantity: Number(product.available_quantity) || 0,
+            quantity
+        });
+        saveGuestCart(guestCart);
+        await getCartCount();
+        showCartMessage("Item Added to Cart (Guest)!", true);
+        return true;
     }
 
     try {
@@ -414,6 +709,30 @@ async function cart(btn) {
 
 }
 
+function getProductImages(product) {
+    let parsed = [];
+    if (Array.isArray(product?.images)) {
+        parsed = product.images;
+    } else if (typeof product?.images === "string" && product.images.trim()) {
+        try {
+            const candidate = JSON.parse(product.images);
+            if (Array.isArray(candidate)) parsed = candidate;
+        } catch (_err) {
+            parsed = [product.images];
+        }
+    }
+
+    const cleaned = parsed
+        .map(item => String(item || "").trim())
+        .filter(Boolean);
+
+    if (cleaned.length === 0 && product?.path) {
+        cleaned.push(String(product.path).trim());
+    }
+
+    return cleaned.map(normalizeAssetUrl).filter(Boolean);
+}
+
 // =========================================
 // GET PRODUCTS
 // =========================================
@@ -434,89 +753,7 @@ async function getProducts() {
 
         productsData = data;
 
-        const container = document.getElementById("container");
-
-        container.innerHTML = "";
-
-        data.forEach(product => {
-
-            const divouter = document.createElement("div");
-
-            const divinner = document.createElement("div");
-
-            divouter.className = "col-md-3 mb-4";
-
-            divinner.className = "product-card";
-
-            divinner.addEventListener("click", function (event) {
-
-                if (
-                    event.target.closest("button") ||
-                    event.target.closest(".inc") ||
-                    event.target.closest(".dec") ||
-                    event.target.closest("input") ||
-                    event.target.closest(".wishlist-btn")
-                ) {
-
-                    return;
-
-                }
-
-                showProductModal(product);
-
-            });
-
-            divinner.innerHTML = `
-                <div class="wishlist-button-container">
-                    <button
-                        class="wishlist-btn ${wishlistIds.has(Number(product.id)) ? "wishlisted" : ""}"
-                        data-product-id="${product.id}"
-                        onclick="event.stopPropagation(); toggleWishlist(${Number(product.id)}, this)"
-                        title="Add to Wishlist">
-                        ${wishlistIds.has(Number(product.id)) ? "♥" : "♡"}
-                    </button>
-                </div>
-
-                <img src="http://localhost:5000/${product.path}" alt="Product">
-
-                <h5>${escapeReviewHTML(product.name)}</h5>
-
-                <p>Price: ₹${product.price}</p>
-
-                <p>${escapeReviewHTML(product.description || "")}</p>
-
-                <p>⭐ ${Number(product.rating || 0).toFixed(1)}</p>
-
-                <div class="text-secondary d-flex justify-content-between align-items-center m-2">
-                    <label>Quantity:</label>
-                    <label>
-                        <span class="inc" onclick="addQuan(this)">+</span>
-                        <input type="number" value="1" min="1" class="quan-input">
-                        <span class="dec" onclick="delQuan(this)">−</span>
-                    </label>
-                </div>
-
-                <button class="btn btn-primary" onclick="cart(this)">
-                    Add to Cart
-                </button>
-
-                <p class="text-danger stockmsg">
-                    Only ${product.available_quantity} are left
-                </p>
-            `;
-
-            divouter.appendChild(divinner);
-
-            container.appendChild(divouter);
-
-            const stockmsg = divinner.querySelector(".stockmsg");
-
-            stockmsg.style.display =
-                Number(product.available_quantity) <= 5
-                    ? "block"
-                    : "none";
-
-        });
+        applyProductFilters();
 
     } catch (error) {
 
@@ -562,17 +799,24 @@ function showProducts() {
 
     cartSection.style.display = "none";
 
-    const ContinueShopping = document.getElementById("ContinueShopping");
+    setActiveNav(null);
 
-    ContinueShopping.style.display = "none";
+    const backBtn = document.getElementById("backToProductsBtn");
+
+    if (backBtn) backBtn.style.display = "none";
 
     updatePageHeading(
-        'Search For - <span class="text-primary">Products</span>'
+        '<span class="kg-logo-badge"><img src="./assets/kg-technologys-logo.png" alt="KG Technologys" class="kg-brand-logo"></span><span>KG Technologys <span class="text-primary">Shopping App</span></span>'
     );
 
 }
 
 async function showWishlist() {
+
+    if (isGuestUser()) {
+        openGuestAuthModal("Sign in or create an account to view and manage your Wishlist.");
+        return;
+    }
 
     productSection.style.display = "none";
 
@@ -580,12 +824,14 @@ async function showWishlist() {
 
     cartSection.style.display = "none";
 
-    const ContinueShopping = document.getElementById("ContinueShopping");
+    setActiveNav("navWishlist");
 
-    ContinueShopping.style.display = "block";
+    const backBtn = document.getElementById("backToProductsBtn");
+
+    if (backBtn) backBtn.style.display = "inline-flex";
 
     updatePageHeading(
-        'My - <span class="text-danger">Wishlist</span>'
+        'My <span class="text-danger">Wishlist</span>'
     );
 
     await loadWishlist();
@@ -600,12 +846,14 @@ async function showCartSection() {
 
     cartSection.style.display = "block";
 
-    const ContinueShopping = document.getElementById("ContinueShopping");
+    setActiveNav("navCart");
 
-    ContinueShopping.style.display = "block";
+    const backBtn = document.getElementById("backToProductsBtn");
+
+    if (backBtn) backBtn.style.display = "inline-flex";
 
     updatePageHeading(
-        'My - <span class="text-primary">Cart</span>'
+        'My <span class="text-primary">Cart</span>'
     );
 
     await refreshCart();
@@ -675,25 +923,71 @@ function showProductModal(product) {
 
     const details = document.getElementById("productDetails");
 
+    const availableQty = Number(product.available_quantity) || 0;
+    const isOutOfStock = availableQty <= 0;
+    const modalImages = getProductImages(product);
+    const primaryModalImage = modalImages[0] || normalizeAssetUrl(product.path);
+    const hasModalMulti = modalImages.length > 1;
+
     details.innerHTML = `
         <div class="product-popup-main">
             <div class="product-popup-image">
-                <img src="http://localhost:5000/${product.path}"
-                     alt="${escapeReviewHTML(product.name)}">
+                <div class="modal-image-wrap" id="modalImageZoomWrap">
+                    <img id="modalMainProductImage"
+                         src="${primaryModalImage}"
+                         alt="${escapeReviewHTML(product.name)}">
+                    <div id="modalZoomLens" class="modal-zoom-lens"></div>
+                    ${hasModalMulti ? `
+                        <button type="button" class="img-nav-btn prev" id="modalPrevImgBtn" aria-label="Previous image">&#10094;</button>
+                        <button type="button" class="img-nav-btn next" id="modalNextImgBtn" aria-label="Next image">&#10095;</button>
+                        <span class="img-counter-badge" id="modalImgCounterBadge">1/${modalImages.length}</span>
+                    ` : ""}
+                </div>
+                <div class="modal-zoom-hint">
+                    <span class="material-symbols-outlined" style="font-size:16px;">zoom_in</span>
+                    <span>Roll over image to zoom in</span>
+                </div>
+                ${hasModalMulti ? `
+                    <div class="modal-gallery-thumbs" id="modalGalleryThumbs">
+                        ${modalImages.map((src, idx) => `
+                            <button type="button" class="modal-thumb-btn ${idx === 0 ? "active" : ""}" data-img-index="${idx}">
+                                <img src="${src}" alt="Thumbnail ${idx + 1}">
+                            </button>
+                        `).join("")}
+                    </div>
+                ` : ""}
             </div>
+
+            <div id="modalZoomPane" class="modal-zoom-pane"></div>
 
             <div class="product-popup-info">
                 <h2 class="product-popup-name">
                     ${escapeReviewHTML(product.name)}
                 </h2>
 
+                ${Number(product.discount) > 0 ? `<span class="deal-badge-pill">Limited Time Deal &middot; -${Number(product.discount)}%</span>` : ""}
+
                 <h3 class="product-popup-price">
-                    ₹${product.price}
+                    ₹${getEffectiveDealPrice(product).toFixed(Number(product.discount) > 0 ? 0 : 0)}
+                    ${Number(product.discount) > 0 ? `<span class="price-mrp-strike">M.R.P.: ₹${product.price}</span>` : ""}
                 </h3>
 
                 <div class="product-popup-rating">
                     ⭐ ${Number(product.rating || 0).toFixed(1)} / 5
                 </div>
+
+                <div class="delivery-promise-line mt-1">
+                    <span class="material-symbols-outlined" style="font-size:16px;">verified_user</span>
+                    <span>FREE Doorstep Delivery &middot; 7-Day Easy Return &middot; 10% Online Pay Off</span>
+                </div>
+
+                ${isOutOfStock ? `
+                <div class="mt-2">
+                    <span class="out-of-stock-badge">
+                        <span class="material-symbols-outlined" style="font-size:16px;">inventory_2</span>
+                        Out of Stock
+                    </span>
+                </div>` : ""}
 
                 <div class="product-popup-description">
                     <strong>Description:</strong>
@@ -707,25 +1001,28 @@ function showProductModal(product) {
                 <div class="popup-quantity">
                     <strong>Quantity:</strong>
                     <div class="quantity-control">
-                        <button onclick="decreasePopupQuantity()">−</button>
+                        <button type="button" onclick="decreasePopupQuantity()" ${isOutOfStock ? "disabled" : ""}>−</button>
                         <input type="number"
                                id="popupQuantity"
-                               value="1"
-                               min="1"
-                               max="${product.available_quantity}">
-                        <button onclick="increasePopupQuantity()">+</button>
+                               value="${isOutOfStock ? 0 : 1}"
+                               min="${isOutOfStock ? 0 : 1}"
+                               max="${availableQty}"
+                               ${isOutOfStock ? "disabled" : ""}>
+                        <button type="button" onclick="increasePopupQuantity()" ${isOutOfStock ? "disabled" : ""}>+</button>
                     </div>
                 </div>
 
                 <div class="product-popup-buttons">
-                    <button class="popup-cart-btn btn btn-primary"
-                            onclick="addPopupProductToCart()">
-                        Add to Cart
+                    <button class="popup-cart-btn btn btn-primary d-inline-flex align-items-center justify-content-center gap-1"
+                            onclick="addPopupProductToCart()" ${isOutOfStock ? "disabled" : ""}>
+                        <span class="material-symbols-outlined" style="font-size:18px;">add_shopping_cart</span>
+                        <span>${isOutOfStock ? "Out of Stock" : "Add to Cart"}</span>
                     </button>
 
-                    <button class="popup-order-btn btn btn-success"
-                            onclick="placeOrderFromPopup()">
-                        Place Order
+                    <button class="popup-order-btn btn btn-success d-inline-flex align-items-center justify-content-center gap-1"
+                            onclick="placeOrderFromPopup()" ${isOutOfStock ? "disabled" : ""}>
+                        <span class="material-symbols-outlined" style="font-size:18px;">shopping_bag</span>
+                        <span>Place Order</span>
                     </button>
                 </div>
             </div>
@@ -774,6 +1071,93 @@ function showProductModal(product) {
     `;
 
     modal.classList.add("show");
+
+    const mainImgEl = document.getElementById("modalMainProductImage");
+    const zoomWrap = document.getElementById("modalImageZoomWrap");
+    const zoomLens = document.getElementById("modalZoomLens");
+    const zoomPane = document.getElementById("modalZoomPane");
+    let currentModalZoomSrc = primaryModalImage;
+
+    const attachModalImageZoom = () => {
+        if (!zoomWrap || !mainImgEl || !zoomLens || !zoomPane) return;
+
+        const hideZoom = () => {
+            zoomLens.style.display = "none";
+            zoomPane.style.display = "none";
+        };
+
+        const updateZoomPosition = (event) => {
+            if (window.innerWidth < 992 || event.target.closest(".img-nav-btn")) {
+                hideZoom();
+                return;
+            }
+
+            const rect = mainImgEl.getBoundingClientRect();
+            if (!rect.width || !rect.height) {
+                hideZoom();
+                return;
+            }
+
+            const lensW = zoomLens.offsetWidth || 120;
+            const lensH = zoomLens.offsetHeight || 120;
+
+            let x = event.clientX - rect.left - lensW / 2;
+            let y = event.clientY - rect.top - lensH / 2;
+            x = Math.max(0, Math.min(x, rect.width - lensW));
+            y = Math.max(0, Math.min(y, rect.height - lensH));
+
+            zoomLens.style.display = "block";
+            zoomLens.style.left = `${x}px`;
+            zoomLens.style.top = `${y}px`;
+
+            zoomPane.style.display = "block";
+            const paneW = zoomPane.clientWidth || 440;
+            const paneH = zoomPane.clientHeight || 420;
+            const ratioX = paneW / lensW;
+            const ratioY = paneH / lensH;
+
+            zoomPane.style.backgroundImage = `url("${currentModalZoomSrc}")`;
+            zoomPane.style.backgroundSize = `${rect.width * ratioX}px ${rect.height * ratioY}px`;
+            zoomPane.style.backgroundPosition = `-${x * ratioX}px -${y * ratioY}px`;
+        };
+
+        zoomWrap.addEventListener("mousemove", updateZoomPosition);
+        zoomWrap.addEventListener("mouseenter", updateZoomPosition);
+        zoomWrap.addEventListener("mouseleave", hideZoom);
+    };
+
+    attachModalImageZoom();
+
+    if (hasModalMulti) {
+        let modalImgIndex = 0;
+        const counterEl = document.getElementById("modalImgCounterBadge");
+        const thumbButtons = details.querySelectorAll(".modal-thumb-btn");
+
+        const setModalImage = (idx) => {
+            modalImgIndex = (idx + modalImages.length) % modalImages.length;
+            currentModalZoomSrc = modalImages[modalImgIndex];
+            if (mainImgEl) mainImgEl.src = currentModalZoomSrc;
+            if (zoomPane) zoomPane.style.backgroundImage = `url("${currentModalZoomSrc}")`;
+            if (counterEl) counterEl.textContent = `${modalImgIndex + 1}/${modalImages.length}`;
+            thumbButtons.forEach((btn, bIdx) => {
+                btn.classList.toggle("active", bIdx === modalImgIndex);
+            });
+        };
+
+        document.getElementById("modalPrevImgBtn")?.addEventListener("click", () => {
+            setModalImage(modalImgIndex - 1);
+        });
+
+        document.getElementById("modalNextImgBtn")?.addEventListener("click", () => {
+            setModalImage(modalImgIndex + 1);
+        });
+
+        thumbButtons.forEach((btn) => {
+            btn.addEventListener("click", () => {
+                setModalImage(Number(btn.dataset.imgIndex) || 0);
+            });
+        });
+    }
 
     previewReviewImage();
 
@@ -843,6 +1227,12 @@ function closeProductModal() {
 
 }
 
+document.getElementById("productModal")?.addEventListener("click", function (event) {
+    if (event.target === this) {
+        closeProductModal();
+    }
+});
+
 // =========================================
 // PRODUCT REVIEWS
 // =========================================
@@ -874,16 +1264,20 @@ async function loadProductReviews(productId) {
 
         }
 
-        reviewsList.innerHTML = reviews.map(review => `
+        reviewsList.innerHTML = reviews.map(review => {
+            const ratingVal = Number(review.rating);
+            const hasValidRating = Number.isInteger(ratingVal) && ratingVal >= 1 && ratingVal <= 5;
+
+            return `
             <div class="review">
                 <strong>${escapeReviewHTML(review.username)}</strong>
 
+                ${hasValidRating ? `
                 <div class="review-stars">
-                    ${"★".repeat(Number(review.rating))}
-                    ${"☆".repeat(5 - Number(review.rating))}
-                </div>
+                    ${"★".repeat(ratingVal)}${"☆".repeat(5 - ratingVal)}
+                </div>` : ""}
 
-                <p>${escapeReviewHTML(review.comment)}</p>
+                ${review.comment ? `<p class="mb-1">${escapeReviewHTML(review.comment)}</p>` : ""}
 
                 ${review.image ? `
                     <div class="review-image">
@@ -896,7 +1290,8 @@ async function loadProductReviews(productId) {
                     ${new Date(review.created_at).toLocaleDateString()}
                 </small>
             </div>
-        `).join("");
+        `;
+        }).join("");
 
     } catch (error) {
 
@@ -909,6 +1304,11 @@ async function loadProductReviews(productId) {
 }
 
 async function submitProductReview() {
+
+    if (isGuestUser()) {
+        openGuestAuthModal("Sign in or create an account to write a product review.");
+        return;
+    }
 
     const rating = document.getElementById("reviewRating").value;
 
@@ -1064,6 +1464,11 @@ async function loadWishlistIds() {
 
     const email = localStorage.getItem("email");
 
+    if (!email) {
+        wishlistIds = new Set();
+        return;
+    }
+
     try {
 
         const response = await fetch(
@@ -1096,7 +1501,7 @@ async function toggleWishlist(productId, button) {
 
     if (!email) {
 
-        alert("Please login to use wishlist");
+        openGuestAuthModal("Sign in or create an account to save items to your Wishlist.");
 
         return;
 
@@ -1213,25 +1618,36 @@ async function loadWishlist() {
 
             const div = document.createElement("div");
 
-            div.className = "col-md-3 mb-4";
+            div.className = "col-12 col-sm-6 col-lg-4 col-xl-3 mb-4";
+
+            const availQty = Number(product.available_quantity) || 0;
+            const outOfStock = availQty <= 0;
 
             div.innerHTML = `
                 <div class="product-card">
-                    <img src="http://localhost:5000/${product.path}"
+                    <img src="${normalizeAssetUrl(product.path)}"
                          alt="${escapeReviewHTML(product.name)}">
 
                     <h5 class="mt-2">
                         ${escapeReviewHTML(product.name)}
                     </h5>
 
-                    <p>Price: ₹${product.price}</p>
+                    <p class="product-card-price">₹${product.price}</p>
 
-                    <p>${escapeReviewHTML(product.description || "")}</p>
+                    <p class="product-card-desc">${escapeReviewHTML(product.description || "")}</p>
 
-                    <button class="btn btn-danger"
-                            onclick="removeWishlist(${Number(product.id)})">
-                        Remove ♥
-                    </button>
+                    <div class="d-flex gap-2 mt-auto">
+                        <button class="btn btn-primary btn-sm flex-fill d-inline-flex align-items-center justify-content-center gap-1"
+                                ${outOfStock ? "disabled" : ""}
+                                onclick="moveWishlistItemToCart(${Number(product.id)})">
+                            <span class="material-symbols-outlined" style="font-size:16px;">add_shopping_cart</span>
+                            <span>${outOfStock ? "Out of Stock" : "Add to Cart"}</span>
+                        </button>
+                        <button class="btn btn-outline-danger btn-sm"
+                                onclick="removeWishlist(${Number(product.id)})">
+                            Remove ♥
+                        </button>
+                    </div>
                 </div>
             `;
 
@@ -1247,6 +1663,15 @@ async function loadWishlist() {
 
     }
 
+}
+
+async function moveWishlistItemToCart(productId) {
+    const product = (productsData || []).find(item => Number(item.id) === Number(productId));
+    if (!product) {
+        showCartMessage("Product is currently unavailable.", false);
+        return;
+    }
+    await addProductToCart(product, 1);
 }
 
 async function removeWishlist(productId) {
@@ -1308,16 +1733,21 @@ async function loadCartProducts() {
 
     try {
 
-        const response = await fetch(
-            `http://localhost:5000/cart?email=${encodeURIComponent(email)}`
-        );
+        let data = [];
+        if (isGuestUser()) {
+            data = getGuestCart();
+        } else {
+            const response = await fetch(
+                `http://localhost:5000/cart?email=${encodeURIComponent(email)}`
+            );
 
-        const data = await response.json();
+            data = await response.json();
 
-        if (!response.ok) {
+            if (!response.ok) {
 
-            throw new Error("Unable to load cart");
+                throw new Error("Unable to load cart");
 
+            }
         }
 
         cartContainer.innerHTML = "";
@@ -1354,8 +1784,8 @@ async function loadCartProducts() {
             console.log("Product:", product.name);
 
             divinner1.innerHTML = `
-                <img src="http://localhost:5000/${product.path}"
-                     alt="Product">
+                <img src="${normalizeAssetUrl(product.path)}"
+                     alt="${escapeReviewHTML(product.name)}">
             `;
 
             const discountedPrice =
@@ -1387,8 +1817,9 @@ async function loadCartProducts() {
 
                 <p>Quantity: ${product.quantity}</p>
 
-                <button class="btn btn-danger" onclick="deletecart(this)">
-                    Remove From Cart
+                <button class="btn btn-danger d-inline-flex align-items-center gap-1" onclick="deletecart(this)">
+                    <span class="material-symbols-outlined" style="font-size:18px;">delete</span>
+                    <span>Remove From Cart</span>
                 </button>
             `;
 
@@ -1421,16 +1852,21 @@ async function getPriceDetails() {
 
     try {
 
-        const response = await fetch(
-            `http://localhost:5000/cart?email=${encodeURIComponent(email)}`
-        );
+        let data = [];
+        if (isGuestUser()) {
+            data = getGuestCart();
+        } else {
+            const response = await fetch(
+                `http://localhost:5000/cart?email=${encodeURIComponent(email)}`
+            );
 
-        const data = await response.json();
+            data = await response.json();
 
-        if (!response.ok) {
+            if (!response.ok) {
 
-            throw new Error("Unable to calculate cart total");
+                throw new Error("Unable to calculate cart total");
 
+            }
         }
 
         let pprice = 0;
@@ -1483,13 +1919,14 @@ async function getPriceDetails() {
 
         const onlineAmount = oTotal - (oTotal * 0.1);
 
-        document.getElementById("online-amount").textContent =
-            `₹${onlineAmount.toFixed(2)}`;
+        document.querySelectorAll(".online-price-display").forEach(el => {
+            el.textContent = `₹${onlineAmount.toFixed(2)}`;
+            el.style.color = "green";
+        });
 
-        document.getElementById("online-amount").style.color = "green";
-
-        document.getElementById("online-o").textContent =
-            `₹${oTotal.toFixed(2)}`;
+        document.querySelectorAll(".original-price-display").forEach(el => {
+            el.textContent = `₹${oTotal.toFixed(2)}`;
+        });
 
         document.getElementById("sav-cash").textContent =
             `You have saved ₹${tDis.toFixed(2)} 🎉`;
@@ -1500,6 +1937,8 @@ async function getPriceDetails() {
         document.getElementById("sav-cash").style.color = "green";
 
         document.getElementById("sav-online").style.color = "green";
+
+        updateCheckoutButtonText();
 
     } catch (error) {
 
@@ -1521,13 +1960,19 @@ async function msgdisplay() {
 
     try {
 
-        const response = await fetch(
-            `http://localhost:5000/cart?email=${encodeURIComponent(receivedEmail)}`
-        );
+        let data = [];
+        if (isGuestUser()) {
+            data = getGuestCart();
+        } else {
+            const response = await fetch(
+                `http://localhost:5000/cart?email=${encodeURIComponent(receivedEmail)}`
+            );
 
-        const data = await response.json();
+            data = await response.json();
+            if (!response.ok) data = [];
+        }
 
-        if (!response.ok || !data || data.length === 0) {
+        if (!data || data.length === 0) {
 
             details.style.display = "none";
             emptycart.style.display = "block";
@@ -1570,6 +2015,14 @@ async function deletecart(btn) {
     const parentElement = btn.parentElement;
 
     const productname = parentElement.querySelector("h1").textContent.trim();
+
+    if (isGuestUser()) {
+        const updated = getGuestCart().filter(item => item.name !== productname);
+        saveGuestCart(updated);
+        showCartMessage("Item Removed From Cart", true);
+        await refreshCart();
+        return;
+    }
 
     try {
 
@@ -1640,11 +2093,234 @@ const saveaddbtn = document.getElementById("saveaddbtn");
 
 const updatebtn = document.getElementById("updatebtn");
 
+let savedAddresses = [];
+let selectedAddressId = null;
+let editingAddressId = null;
+
+function renderAddressList() {
+    const addressListEl = document.getElementById("addressList");
+    const addressLine = document.getElementById("payment-address-line");
+    if (!addressListEl) return;
+
+    if (!savedAddresses.length) {
+        selectedAddressId = null;
+        if (addressLine) addressLine.textContent = "Please add a delivery address to continue.";
+        addressListEl.innerHTML = `
+            <div class="text-secondary small py-2">
+                No saved delivery addresses yet. Click "Add New Address" to add one.
+            </div>
+        `;
+        return;
+    }
+
+    if (!selectedAddressId || !savedAddresses.some(addr => Number(addr.id) === Number(selectedAddressId))) {
+        selectedAddressId = savedAddresses[0].id;
+    }
+
+    const activeAddr = savedAddresses.find(addr => Number(addr.id) === Number(selectedAddressId));
+    if (addressLine && activeAddr) {
+        addressLine.textContent = `Delivering to: ${activeAddr.fullname}, ${activeAddr.address}, ${activeAddr.city} - ${activeAddr.pincode}`;
+    }
+
+    addressListEl.innerHTML = savedAddresses.map(addr => {
+        const isSelected = Number(addr.id) === Number(selectedAddressId);
+        return `
+            <div class="address-card-item ${isSelected ? "selected" : ""}" onclick="selectAddress(${Number(addr.id)})">
+                <div class="d-flex align-items-start gap-2 flex-fill">
+                    <input type="radio"
+                           name="selectedAddressRadio"
+                           class="mt-1"
+                           ${isSelected ? "checked" : ""}
+                           onclick="event.stopPropagation(); selectAddress(${Number(addr.id)})">
+                    <div class="small">
+                        <div class="fw-bold">${escapeReviewHTML(addr.fullname)} <span class="text-secondary fw-normal">(${escapeReviewHTML(addr.phone)})</span></div>
+                        <div class="text-secondary">${escapeReviewHTML(addr.address)}, ${escapeReviewHTML(addr.city)} - ${escapeReviewHTML(addr.pincode)}</div>
+                    </div>
+                </div>
+                <div class="address-card-actions" onclick="event.stopPropagation()">
+                    <button type="button" class="btn btn-outline-primary btn-sm d-inline-flex align-items-center" title="Edit Address" onclick="editAddress(${Number(addr.id)})">
+                        <span class="material-symbols-outlined" style="font-size:16px;">edit</span>
+                    </button>
+                    <button type="button" class="btn btn-outline-danger btn-sm d-inline-flex align-items-center" title="Delete Address" onclick="deleteAddress(${Number(addr.id)})">
+                        <span class="material-symbols-outlined" style="font-size:16px;">delete</span>
+                    </button>
+                </div>
+            </div>
+        `;
+    }).join("");
+}
+
+function selectAddress(id) {
+    selectedAddressId = Number(id);
+    renderAddressList();
+}
+
+async function loadAddresses() {
+    const email = localStorage.getItem("email");
+    if (!email) return [];
+
+    const response = await fetch(
+        `http://localhost:5000/addresses?email=${encodeURIComponent(email)}`
+    );
+    const data = await response.json();
+
+    if (!response.ok || !Array.isArray(data)) {
+        savedAddresses = [];
+    } else {
+        savedAddresses = data;
+    }
+
+    renderAddressList();
+    return savedAddresses;
+}
+
+function showPaymentError(message) {
+    const errEl = document.getElementById("paymentErrorMsg");
+    if (!errEl) return;
+    if (!message) {
+        errEl.textContent = "";
+        errEl.style.display = "none";
+        return;
+    }
+    errEl.textContent = message;
+    errEl.style.display = "block";
+}
+
+function updateCheckoutButtonText() {
+    const btnTextEl = document.getElementById("confirmCheckoutBtnText");
+    if (!btnTextEl) return;
+
+    const selectedMode = document.querySelector('input[name="Payment-Mode"]:checked')?.value || "Cash on Delivery";
+    const baseTotal = Number(localStorage.getItem("totalpay")) || 0;
+
+    if (selectedMode === "Cash on Delivery") {
+        btnTextEl.textContent = "Place Order";
+    } else {
+        const discounted = baseTotal - (baseTotal * 0.1);
+        btnTextEl.textContent = `Pay ₹${discounted.toFixed(2)} & Place Order`;
+    }
+}
+
+function selectPaymentMode(mode) {
+    showPaymentError("");
+
+    document.querySelectorAll('input[name="Payment-Mode"]').forEach(radio => {
+        radio.checked = radio.value === mode;
+    });
+
+    document.querySelectorAll(".payment-option-card").forEach(card => {
+        card.classList.toggle("active-payment", card.dataset.mode === mode);
+    });
+
+    updateCheckoutButtonText();
+}
+
+function validatePaymentModeDetails(mode) {
+    if (mode === "Cash on Delivery") {
+        return { valid: true };
+    }
+
+    if (mode === "UPI") {
+        const upiId = (document.getElementById("upiIdInput")?.value || "").trim();
+        if (!/^[a-zA-Z0-9._-]{2,}@[a-zA-Z]{2,}$/.test(upiId)) {
+            return { valid: false, message: "Please enter a valid UPI ID (e.g. name@okicici)." };
+        }
+        return { valid: true };
+    }
+
+    if (mode === "Credit Card" || mode === "Debit Card") {
+        const prefix = mode === "Credit Card" ? "cc" : "dc";
+        const rawNumber = (document.getElementById(`${prefix}Number`)?.value || "").replace(/\s+/g, "");
+        const holder = (document.getElementById(`${prefix}Name`)?.value || "").trim();
+        const expiry = (document.getElementById(`${prefix}Expiry`)?.value || "").trim();
+        const cvv = (document.getElementById(`${prefix}Cvv`)?.value || "").trim();
+
+        if (!/^\d{16}$/.test(rawNumber)) {
+            return { valid: false, message: `Please enter a valid 16-digit ${mode.toLowerCase()} number.` };
+        }
+        if (holder.length < 2) {
+            return { valid: false, message: "Please enter the cardholder name." };
+        }
+        if (!/^(0[1-9]|1[0-2])\/\d{2}$/.test(expiry)) {
+            return { valid: false, message: "Please enter expiry in MM/YY format." };
+        }
+        if (!/^\d{3,4}$/.test(cvv)) {
+            return { valid: false, message: "Please enter a valid 3 or 4 digit CVV." };
+        }
+        return { valid: true };
+    }
+
+    if (mode === "Net Banking") {
+        const bank = (document.getElementById("netBankSelect")?.value || "").trim();
+        if (!bank) {
+            return { valid: false, message: "Please select your bank for Net Banking." };
+        }
+        return { valid: true };
+    }
+
+    if (mode === "Wallets") {
+        const wallet = (document.getElementById("walletSelect")?.value || "").trim();
+        const mobile = (document.getElementById("walletMobileInput")?.value || "").trim();
+        if (!wallet) {
+            return { valid: false, message: "Please select a wallet provider." };
+        }
+        if (!/^\d{10}$/.test(mobile)) {
+            return { valid: false, message: "Please enter a valid 10-digit wallet mobile number." };
+        }
+        return { valid: true };
+    }
+
+    return { valid: true };
+}
+
+function attachPaymentFieldFormatters() {
+    document.querySelectorAll(".card-number-input").forEach(input => {
+        input.addEventListener("input", () => {
+            const digits = input.value.replace(/\D/g, "").slice(0, 16);
+            input.value = digits.replace(/(\d{4})(?=\d)/g, "$1 ");
+            showPaymentError("");
+        });
+    });
+
+    document.querySelectorAll(".card-expiry-input").forEach(input => {
+        input.addEventListener("input", () => {
+            const digits = input.value.replace(/\D/g, "").slice(0, 4);
+            input.value = digits.length > 2 ? `${digits.slice(0, 2)}/${digits.slice(2)}` : digits;
+            showPaymentError("");
+        });
+    });
+
+    document.querySelectorAll(".card-cvv-input").forEach(input => {
+        input.addEventListener("input", () => {
+            input.value = input.value.replace(/\D/g, "").slice(0, 4);
+            showPaymentError("");
+        });
+    });
+
+    const walletMobile = document.getElementById("walletMobileInput");
+    walletMobile?.addEventListener("input", () => {
+        walletMobile.value = walletMobile.value.replace(/\D/g, "").slice(0, 10);
+        showPaymentError("");
+    });
+
+    ["upiIdInput", "ccName", "dcName", "netBankSelect", "walletSelect"].forEach(id => {
+        const el = document.getElementById(id);
+        el?.addEventListener("input", () => showPaymentError(""));
+        el?.addEventListener("change", () => showPaymentError(""));
+    });
+}
+attachPaymentFieldFormatters();
+
 async function payy() {
 
-    const email = localStorage.getItem("email");
+    if (isGuestUser()) {
+        openGuestAuthModal("Sign in or create an account to complete your order. Your guest cart items will be saved when you sign in!");
+        return;
+    }
 
     await getPriceDetails();
+
+    selectPaymentMode("Cash on Delivery");
 
     paymentPop.style.display = "block";
 
@@ -1652,31 +2328,10 @@ async function payy() {
 
     try {
 
-        const response = await fetch(
-            `http://localhost:5000/checkAddress?email=${encodeURIComponent(email)}`
-        );
+        const addresses = await loadAddresses();
 
-        const data = await response.json();
-
-        const addressLine = document.getElementById("payment-address-line");
-
-        const changeButton = document.getElementById("changebtn");
-
-        if (response.ok) {
-
-            addressLine.textContent =
-                `${data.fullname}, ${data.address}, ${data.city} - ${data.pincode}`;
-
-            changeButton.style.display = "block";
-
-        } else {
-
-            addressLine.textContent = "Please add your delivery address";
-
-            changeButton.style.display = "none";
-
+        if (!addresses.length) {
             addaddress();
-
         }
 
     } catch (error) {
@@ -1697,9 +2352,13 @@ function cloose() {
 
     addAddress.style.display = "none";
 
+    showPaymentError("");
+
 }
 
 function addaddress() {
+
+    editingAddressId = null;
 
     paymentPop.style.display = "none";
 
@@ -1707,12 +2366,73 @@ function addaddress() {
 
     blurr.style.display = "block";
 
-    saveaddbtn.style.display = "block";
+    saveaddbtn.style.display = "inline-flex";
 
     updatebtn.style.display = "none";
 
+    const titleEl = document.getElementById("addressFormTitle");
+    if (titleEl) titleEl.textContent = "Add Delivery Address";
+
+    document.getElementById("fullname").value = "";
+    document.getElementById("phone").value = "";
+    document.getElementById("address").value = "";
+    document.getElementById("city").value = "";
+    document.getElementById("pincode").value = "";
     document.getElementById("fullname").disabled = false;
 
+}
+
+function editAddress(id) {
+    const addr = savedAddresses.find(item => Number(item.id) === Number(id));
+    if (!addr) return;
+
+    editingAddressId = Number(id);
+
+    addAddress.style.display = "block";
+    paymentPop.style.display = "none";
+    blurr.style.display = "block";
+
+    saveaddbtn.style.display = "none";
+    updatebtn.style.display = "inline-flex";
+
+    const titleEl = document.getElementById("addressFormTitle");
+    if (titleEl) titleEl.textContent = "Edit Delivery Address";
+
+    document.getElementById("fullname").value = addr.fullname || "";
+    document.getElementById("phone").value = addr.phone || "";
+    document.getElementById("address").value = addr.address || "";
+    document.getElementById("city").value = addr.city || "";
+    document.getElementById("pincode").value = addr.pincode || "";
+    document.getElementById("fullname").disabled = false;
+}
+
+async function deleteAddress(id) {
+    if (!confirm("Delete this delivery address?")) return;
+
+    const email = localStorage.getItem("email");
+
+    try {
+        const response = await fetch(
+            `http://localhost:5000/addresses/${encodeURIComponent(id)}?email=${encodeURIComponent(email)}`,
+            { method: "DELETE" }
+        );
+        const data = await response.json();
+
+        if (!response.ok) {
+            showCartMessage(data.msg || "Unable to delete address", false);
+            return;
+        }
+
+        if (Number(selectedAddressId) === Number(id)) {
+            selectedAddressId = null;
+        }
+
+        showCartMessage("Address deleted", true);
+        await loadAddresses();
+    } catch (error) {
+        console.error(error);
+        showCartMessage("Failed to delete address", false);
+    }
 }
 
 function closee() {
@@ -1794,7 +2514,11 @@ async function saveAddress() {
 
         }
 
-        alert(data.msg || "Address saved successfully");
+        if (data.id) {
+            selectedAddressId = Number(data.id);
+        }
+
+        showCartMessage(data.msg || "Address saved successfully", true);
 
         addAddress.style.display = "none";
 
@@ -1802,7 +2526,7 @@ async function saveAddress() {
 
         blurr.style.display = "block";
 
-        await payy();
+        await loadAddresses();
 
     } catch (error) {
 
@@ -1815,55 +2539,11 @@ async function saveAddress() {
 }
 
 async function changeAddress() {
-
-    addAddress.style.display = "block";
-
-    paymentPop.style.display = "none";
-
-    blurr.style.display = "block";
-
-    saveaddbtn.style.display = "none";
-
-    updatebtn.style.display = "block";
-
-    const email = localStorage.getItem("email");
-
-    try {
-
-        const response = await fetch(
-            `http://localhost:5000/checkAddress?email=${encodeURIComponent(email)}`
-        );
-
-        const data = await response.json();
-
-        if (!response.ok) {
-
-            alert(data.msg || "Address not found");
-
-            return;
-
-        }
-
-        document.getElementById("fullname").value = data.fullname || "";
-
-        document.getElementById("phone").value = data.phone || "";
-
-        document.getElementById("address").value = data.address || "";
-
-        document.getElementById("city").value = data.city || "";
-
-        document.getElementById("pincode").value = data.pincode || "";
-
-        document.getElementById("fullname").disabled = true;
-
-    } catch (error) {
-
-        console.error(error);
-
-        alert("Unable to load address");
-
+    if (selectedAddressId) {
+        editAddress(selectedAddressId);
+        return;
     }
-
+    addaddress();
 }
 
 async function updateAddress() {
@@ -1915,6 +2595,7 @@ async function updateAddress() {
             },
 
             body: JSON.stringify({
+                id: editingAddressId,
                 email,
                 fullname,
                 phno,
@@ -1935,7 +2616,9 @@ async function updateAddress() {
 
         }
 
-        alert(data.msg || "Address updated successfully");
+        showCartMessage(data.msg || "Address updated successfully", true);
+
+        editingAddressId = null;
 
         addAddress.style.display = "none";
 
@@ -1943,7 +2626,7 @@ async function updateAddress() {
 
         blurr.style.display = "block";
 
-        await payy();
+        await loadAddresses();
 
     } catch (error) {
 
@@ -1956,24 +2639,140 @@ async function updateAddress() {
 }
 
 // =========================================
+// ORDER CONFIRMATION POPUP
+// =========================================
+
+function showOrderSuccessModal({ message, products, paymentMode, originalTotal, onlineDiscount, finalTotal }) {
+
+    const modal = document.getElementById("orderSuccessModal");
+    const titleEl = document.getElementById("orderSuccessTitle");
+    const detailsEl = document.getElementById("orderSuccessDetails");
+
+    if (!modal || !detailsEl) return;
+
+    if (titleEl) {
+        titleEl.textContent = message || "Order Placed Successfully!";
+    }
+
+    let itemCount = 0;
+    let computedTotal = 0;
+
+    const itemLines = (products || []).map(item => {
+        const qty = Number(item.quantity) || 1;
+        const price = Number(item.price) || 0;
+        const discount = Number(item.discount) || 0;
+        const lineTotal = (price - (price * discount / 100)) * qty;
+
+        itemCount += qty;
+        computedTotal += lineTotal;
+
+        return `
+            <div class="order-summary-row">
+                <span>${escapeReviewHTML(item.name)} &times; ${qty}</span>
+                <span>₹${lineTotal.toFixed(2)}</span>
+            </div>
+        `;
+    }).join("");
+
+    const baseAmount = typeof originalTotal === "number" ? originalTotal : computedTotal;
+    const discountAmount = typeof onlineDiscount === "number" ? onlineDiscount : 0;
+    const paidAmount = typeof finalTotal === "number" ? finalTotal : (baseAmount - discountAmount);
+
+    detailsEl.innerHTML = `
+        ${itemLines}
+        <div class="order-summary-row">
+            <span class="order-summary-label">Payment</span>
+            <span>${escapeReviewHTML(paymentMode || "Cash on Delivery")}</span>
+        </div>
+        ${discountAmount > 0 ? `
+        <div class="order-summary-row text-success">
+            <span>10% Instant Online Discount</span>
+            <span>-₹${discountAmount.toFixed(2)}</span>
+        </div>` : ""}
+        <div class="order-summary-row total">
+            <span>Total (${itemCount} ${itemCount === 1 ? "item" : "items"})</span>
+            <span>₹${paidAmount.toFixed(2)}</span>
+        </div>
+    `;
+
+    modal.classList.add("show");
+
+}
+
+function closeOrderSuccessModal() {
+
+    const modal = document.getElementById("orderSuccessModal");
+
+    if (modal) {
+        modal.classList.remove("show");
+    }
+
+}
+
+function continueShoppingFromOrderModal() {
+
+    closeOrderSuccessModal();
+
+    showProducts();
+
+    getProducts();
+
+    window.scrollTo({ top: 0, behavior: "smooth" });
+
+}
+
+document.getElementById("orderSuccessModal")?.addEventListener("click", function (event) {
+
+    if (event.target === this) {
+        closeOrderSuccessModal();
+    }
+
+});
+
+document.getElementById("guestAuthModal")?.addEventListener("click", function (event) {
+
+    if (event.target === this) {
+        closeGuestAuthModal();
+    }
+
+});
+
+document.addEventListener("keydown", function (event) {
+
+    if (event.key === "Escape") {
+        closeOrderSuccessModal();
+        closeProductModal();
+        closeTracking();
+        closeReturnReasonModal();
+        closeGuestAuthModal();
+        closeOrderInvoiceModal();
+    }
+
+});
+
+// =========================================
 // PLACE ORDER
 // =========================================
 
 async function placeOrder() {
 
     const email = localStorage.getItem("email");
+    const selectedMode = document.querySelector('input[name="Payment-Mode"]:checked')?.value || "Cash on Delivery";
+
+    const paymentCheck = validatePaymentModeDetails(selectedMode);
+    if (!paymentCheck.valid) {
+        showPaymentError(paymentCheck.message);
+        return;
+    }
+    showPaymentError("");
 
     try {
 
-        const addressResponse = await fetch(
-            `http://localhost:5000/checkAddress?email=${encodeURIComponent(email)}`
-        );
+        const addresses = await loadAddresses();
 
-        const addressData = await addressResponse.json();
+        if (!addresses.length || !selectedAddressId) {
 
-        if (!addressResponse.ok || !addressData) {
-
-            alert("Please add your delivery address before placing the order");
+            alert("Please add and select a delivery address before placing the order");
 
             addaddress();
 
@@ -2013,7 +2812,9 @@ async function placeOrder() {
 
             body: JSON.stringify({
                 email,
-                products
+                products,
+                addressId: selectedAddressId,
+                paymentMode: selectedMode
             })
 
         });
@@ -2027,8 +2828,6 @@ async function placeOrder() {
             return;
 
         }
-
-        alert(data.msg || "Order placed successfully");
 
         const delQuanRes = await fetch(
             "http://localhost:5000/seller/decreaseQuan",
@@ -2066,6 +2865,25 @@ async function placeOrder() {
 
         await refreshCart();
 
+        const originalTotal = products.reduce((sum, item) => {
+            const qty = Number(item.quantity) || 1;
+            const price = Number(item.price) || 0;
+            const discount = Number(item.discount) || 0;
+            return sum + (price - (price * discount / 100)) * qty;
+        }, 0);
+        const isOnlineMode = selectedMode !== "Cash on Delivery";
+        const onlineDiscount = isOnlineMode ? originalTotal * 0.1 : 0;
+        const finalTotal = originalTotal - onlineDiscount;
+
+        showOrderSuccessModal({
+            message: data.msg || "Order placed successfully!",
+            products,
+            paymentMode: selectedMode,
+            originalTotal,
+            onlineDiscount,
+            finalTotal
+        });
+
     } catch (error) {
 
         console.error(error);
@@ -2102,15 +2920,20 @@ document.addEventListener("click", function (event) {
 
 function logoutUser() {
 
+    localStorage.removeItem("email");
+    localStorage.removeItem("username");
+    localStorage.removeItem("profilePhoto");
+    localStorage.removeItem("actualCount");
+
     window.location.href = "index.html";
 
 }
 
 function resetPassword() {
 
-    window.location.href = "index.html";
-
     localStorage.setItem("openResetPassword", "true");
+
+    window.location.href = "index.html";
 
 }
 
@@ -2119,6 +2942,12 @@ function resetPassword() {
 // =========================================
 
 async function openProfileModal() {
+
+    if (isGuestUser()) {
+        document.getElementById("accountPopup")?.classList.remove("show");
+        openGuestAuthModal("Sign in or create an account to manage your profile and saved addresses.");
+        return;
+    }
 
     document.getElementById("accountPopup").classList.remove("show");
 
@@ -2227,26 +3056,43 @@ document.getElementById("profileForm").addEventListener("submit", async function
 
     const message = document.getElementById("profileMessage");
 
-    // PHONE VALIDATION
-    if (!/^\d{10}$/.test(phone)) {
+    const hasAnyAddressField = Boolean(fullname || phone || address || city || pincode);
+    const hasAllAddressFields = Boolean(fullname && phone && address && city && pincode);
 
+    if (!hasAnyAddressField && !photo) {
         message.style.color = "red";
-
-        message.textContent = "Enter a valid 10-digit phone number";
-
+        message.textContent = "Please update your profile details or select a photo";
         return;
-
     }
 
-    // PINCODE VALIDATION
-    if (!/^\d{6}$/.test(pincode)) {
+    if (hasAnyAddressField) {
+        if (!hasAllAddressFields) {
+            message.style.color = "red";
+            message.textContent = "Please fill all address fields";
+            return;
+        }
 
-        message.style.color = "red";
+        // PHONE VALIDATION
+        if (!/^\d{10}$/.test(phone)) {
 
-        message.textContent = "Enter a valid 6-digit pincode";
+            message.style.color = "red";
 
-        return;
+            message.textContent = "Enter a valid 10-digit phone number";
 
+            return;
+
+        }
+
+        // PINCODE VALIDATION
+        if (!/^\d{6}$/.test(pincode)) {
+
+            message.style.color = "red";
+
+            message.textContent = "Enter a valid 6-digit pincode";
+
+            return;
+
+        }
     }
 
     // PHOTO VALIDATION
@@ -2280,11 +3126,13 @@ document.getElementById("profileForm").addEventListener("submit", async function
         const formData = new FormData();
 
         formData.append("email", email);
-        formData.append("fullname", fullname);
-        formData.append("phone", phone);
-        formData.append("address", address);
-        formData.append("city", city);
-        formData.append("pincode", pincode);
+        if (hasAllAddressFields) {
+            formData.append("fullname", fullname);
+            formData.append("phone", phone);
+            formData.append("address", address);
+            formData.append("city", city);
+            formData.append("pincode", pincode);
+        }
 
         // ADD PHOTO ONLY IF SELECTED
         if (photo) {
@@ -2546,6 +3394,17 @@ async function toggleNotifications() {
 
     }
 
+    if (isGuestUser()) {
+        notificationList.innerHTML = `
+            <div class="notification-empty p-3 text-center">
+                <p class="small text-secondary mb-2">Sign in to view your order notifications.</p>
+                <button type="button" class="btn btn-primary btn-sm" onclick="goToLoginFromGuest('login')">Sign In</button>
+            </div>
+        `;
+        notificationPopup.classList.add("show");
+        return;
+    }
+
     // Fetch latest notifications before opening
     await fetchNotifications();
 
@@ -2618,7 +3477,22 @@ async function saveRecentlyViewed(productId) {
 
     const email = localStorage.getItem("email");
 
-    if (!email || !productId) return;
+    if (!productId) return;
+
+    if (!email) {
+        let guestIds = [];
+        try {
+            guestIds = JSON.parse(localStorage.getItem("guestRecentlyViewed") || "[]");
+            if (!Array.isArray(guestIds)) guestIds = [];
+        } catch (_err) {
+            guestIds = [];
+        }
+        const cleanId = Number(productId);
+        guestIds = [cleanId, ...guestIds.filter(id => Number(id) !== cleanId)].slice(0, 4);
+        localStorage.setItem("guestRecentlyViewed", JSON.stringify(guestIds));
+        await loadRecentlyViewed();
+        return;
+    }
 
     try {
 
@@ -2668,18 +3542,32 @@ async function loadRecentlyViewed() {
 
     const container = document.getElementById("recentlyViewedProducts");
 
-    if (!section || !container || !email) return;
+    if (!section || !container) return;
 
     try {
 
-        const response = await fetch(
-            `http://localhost:5000/recentlyViewed?email=${encodeURIComponent(email)}`
-        );
+        let products = [];
+        if (!email) {
+            let guestIds = [];
+            try {
+                guestIds = JSON.parse(localStorage.getItem("guestRecentlyViewed") || "[]");
+                if (!Array.isArray(guestIds)) guestIds = [];
+            } catch (_err) {
+                guestIds = [];
+            }
+            products = guestIds
+                .map(id => (productsData || []).find(p => Number(p.id) === Number(id)))
+                .filter(Boolean);
+        } else {
+            const response = await fetch(
+                `http://localhost:5000/recentlyViewed?email=${encodeURIComponent(email)}`
+            );
 
-        const products = await response.json();
+            products = await response.json();
 
-        if (!response.ok) {
-            throw new Error("Unable to load recently viewed products");
+            if (!response.ok) {
+                throw new Error("Unable to load recently viewed products");
+            }
         }
 
         // Hide the entire section if no products were viewed
@@ -2701,13 +3589,13 @@ async function loadRecentlyViewed() {
 
             const div = document.createElement("div");
 
-            div.className = "col-md-3 mb-4";
+            div.className = "col-12 col-sm-6 col-lg-4 col-xl-3 mb-4";
 
             div.innerHTML = `
                 <div class="product-card recently-viewed-card">
 
                     <img
-                        src="http://localhost:5000/${product.path}"
+                        src="${normalizeAssetUrl(product.path)}"
                         alt="${escapeReviewHTML(product.name)}"
                     >
 
@@ -2715,13 +3603,13 @@ async function loadRecentlyViewed() {
                         ${escapeReviewHTML(product.name)}
                     </h5>
 
-                    <p>Price: ₹${product.price}</p>
+                    <p class="product-card-price">₹${product.price}</p>
 
-                    <p>
-                        ⭐ ${Number(product.rating || 0).toFixed(1)}
-                    </p>
+                    <div class="product-card-rating">
+                        <span>⭐ ${Number(product.rating || 0).toFixed(1)}</span>
+                    </div>
 
-                    <button class="btn btn-primary">
+                    <button class="btn btn-outline-primary mt-auto">
                         View Product
                     </button>
 
@@ -2756,16 +3644,366 @@ async function loadRecentlyViewed() {
    DISPLAY ORDERS
 ========================== */
 
-async function displayOrders() {
+let cachedCustomerOrders = [];
+let activeAmazonOrderTab = "all";
 
-    const email = localStorage.getItem("email");
+function setAmazonOrderTab(tabKey) {
+    activeAmazonOrderTab = tabKey || "all";
+    document.querySelectorAll(".amazon-order-tab").forEach(tab => {
+        tab.classList.toggle("active", tab.dataset.orderTab === activeAmazonOrderTab);
+    });
+    renderFilteredOrders();
+}
 
-    if (!email) {
-        console.log("User email not found");
+function formatAmazonLongDate(dateVal) {
+    if (!dateVal) return "-";
+    const d = new Date(dateVal);
+    if (Number.isNaN(d.getTime())) return String(dateVal).split("T")[0] || "-";
+    return d.toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" });
+}
+
+function openOrderInvoiceModal(orderId) {
+    const order = (cachedCustomerOrders || []).find(o => Number(o.id) === Number(orderId));
+    const modal = document.getElementById("orderInvoiceModal");
+    const body = document.getElementById("orderInvoiceBody");
+    if (!order || !modal || !body) return;
+
+    const qty = Number(order.quantity) || 1;
+    const price = Number(order.price) || 0;
+    const discount = Number(order.discount) || 0;
+    const unitFinal = price - (price * discount / 100);
+    const lineTotal = unitFinal * qty;
+
+    body.innerHTML = `
+        <div class="border rounded p-3 mb-3">
+            <div class="d-flex justify-content-between flex-wrap gap-2 mb-2">
+                <div><strong>Order #${order.id}</strong></div>
+                <div class="text-secondary">Ordered on ${escapeReviewHTML(formatAmazonLongDate(order.date))}</div>
+            </div>
+            <div class="mb-1"><strong>Recipient:</strong> ${escapeReviewHTML(order.ship_to || receivedUsername || "Customer")}</div>
+            ${order.ship_address ? `<div class="mb-1 text-secondary"><strong>Shipping Address:</strong> ${escapeReviewHTML(order.ship_address)}</div>` : ""}
+            ${order.expected_delivery ? `<div class="mb-1 text-primary"><strong>Expected Delivery:</strong> ${escapeReviewHTML(order.expected_delivery)}</div>` : ""}
+            <div><strong>Payment Mode:</strong> ${escapeReviewHTML(order.payment_mode || "Cash on Delivery")}</div>
+        </div>
+        <div class="border rounded p-3">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="fw-bold">${escapeReviewHTML(order.productname)} &times; ${qty}</span>
+                <span class="fw-bold">&#8377;${lineTotal.toFixed(2)}</span>
+            </div>
+            <div class="d-flex justify-content-between text-secondary small mb-1">
+                <span>Item Price (after ${discount}% discount)</span>
+                <span>&#8377;${unitFinal.toFixed(2)} each</span>
+            </div>
+            <hr class="my-2">
+            <div class="d-flex justify-content-between fw-bold fs-6">
+                <span>Order Total</span>
+                <span class="text-primary">&#8377;${lineTotal.toFixed(2)}</span>
+            </div>
+        </div>
+    `;
+
+    modal.classList.add("show");
+}
+
+function closeOrderInvoiceModal() {
+    document.getElementById("orderInvoiceModal")?.classList.remove("show");
+}
+
+document.getElementById("orderInvoiceModal")?.addEventListener("click", function (event) {
+    if (event.target === this) {
+        closeOrderInvoiceModal();
+    }
+});
+
+async function buyOrderItemAgain(productName) {
+    const product = (productsData || []).find(p => p.name === productName);
+    if (!product) {
+        showCartMessage("Product is currently unavailable.", false);
+        return;
+    }
+    if (Number(product.available_quantity) <= 0) {
+        showCartMessage("This product is currently out of stock.", false);
+        return;
+    }
+    const added = await addProductToCart(product, 1);
+    if (added) {
+        await showCartSection();
+    }
+}
+
+function openProductFromOrder(productName) {
+    const product = (productsData || []).find(p => p.name === productName);
+    if (product) {
+        showProductModal(product);
+    } else {
+        showProducts();
+    }
+}
+
+function renderFilteredOrders() {
+    const ordersList = document.getElementById("ordersList");
+    const countText = document.getElementById("amazonOrderCountText");
+    const filterBar = document.getElementById("orderFilterBar");
+    if (!ordersList) return;
+
+    if (filterBar) filterBar.style.display = "flex";
+
+    const query = (document.getElementById("orderSearchInput")?.value || "").trim().toLowerCase();
+    const timeVal = document.getElementById("orderTimeFilter")?.value || "all";
+    const now = Date.now();
+    let cutoffDays = null;
+    if (timeVal === "30d") cutoffDays = 30;
+    else if (timeVal === "3m") cutoffDays = 90;
+    else if (timeVal === "6m") cutoffDays = 180;
+
+    const filtered = (cachedCustomerOrders || []).filter(element => {
+        const currentStatus = (element.status || "order placed").trim().toLowerCase();
+        const isAssigned = Boolean(Number(element.is_assigned)) ||
+            currentStatus === "shipped" ||
+            currentStatus === "out for delivery" ||
+            currentStatus === "can't reach customer";
+
+        if (activeAmazonOrderTab === "buy-again" && currentStatus !== "delivered") return false;
+        if (activeAmazonOrderTab === "not-shipped" && (currentStatus !== "order placed" || isAssigned)) return false;
+        if (activeAmazonOrderTab === "cancelled" && currentStatus !== "cancelled") return false;
+
+        if (cutoffDays !== null && element.date) {
+            const diffDays = (now - new Date(element.date).getTime()) / (1000 * 60 * 60 * 24);
+            if (!Number.isNaN(diffDays) && diffDays > cutoffDays) return false;
+        }
+
+        if (query) {
+            const matchName = String(element.productname || "").toLowerCase().includes(query);
+            const matchId = String(element.id || "").includes(query);
+            const matchPay = String(element.payment_mode || "").toLowerCase().includes(query);
+            if (!matchName && !matchId && !matchPay) return false;
+        }
+
+        return true;
+    });
+
+    if (countText) {
+        countText.textContent = `${filtered.length} ${filtered.length === 1 ? "order" : "orders"}`;
+    }
+
+    ordersList.innerHTML = "";
+
+    if (!filtered.length) {
+        ordersList.innerHTML = `
+            <div class="card p-4 text-center">
+                <h5 class="mb-1">No matching orders found</h5>
+                <p class="small text-secondary mb-0">Try changing your order tab, search query, or time range.</p>
+            </div>
+        `;
         return;
     }
 
+    for (const element of filtered) {
+        const currentStatus = (element.status || "order placed").trim().toLowerCase();
+        const displayStatus = currentStatus
+            .split(" ")
+            .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+            .join(" ");
+
+        const isDelivered = currentStatus === "delivered";
+        const isCancelled = currentStatus === "cancelled";
+        const isReturnRequested = currentStatus === "return requested";
+        const isReturned = currentStatus === "returned";
+        const isAssigned = Boolean(Number(element.is_assigned)) ||
+            currentStatus === "shipped" ||
+            currentStatus === "out for delivery" ||
+            currentStatus === "can't reach customer";
+
+        let isReturnEligible = false;
+        if (isDelivered) {
+            const deliveryRef = element.delivered_at || element.date;
+            if (deliveryRef) {
+                const deliveredTime = new Date(deliveryRef).getTime();
+                const diffDays = (Date.now() - deliveredTime) / (1000 * 60 * 60 * 24);
+                isReturnEligible = !Number.isNaN(diffDays) && diffDays <= 7;
+            }
+        }
+
+        let statusClass = "text-success";
+        let statusHeadline = displayStatus;
+        let statusDescription = `Your order is currently ${displayStatus.toLowerCase()}.`;
+
+        if (isDelivered) {
+            statusHeadline = `Delivered ${element.delivered_at ? formatAmazonLongDate(element.delivered_at) : ""}`.trim();
+            statusDescription = "Package was delivered.";
+        } else if (isCancelled) {
+            statusClass = "text-danger";
+            statusHeadline = "Cancelled";
+            statusDescription = "Your order has been cancelled.";
+        } else if (isReturnRequested) {
+            statusClass = "text-warning";
+            statusHeadline = "Return Requested";
+            statusDescription = "Your return request has been submitted.";
+        } else if (isReturned) {
+            statusClass = "text-secondary";
+            statusHeadline = "Returned";
+            statusDescription = "Your order has been returned.";
+        }
+
+        const qty = Number(element.quantity) || 1;
+        const unitPrice = (Number(element.price) || 0) * (1 - (Number(element.discount) || 0) / 100);
+        const lineTotal = unitPrice * qty;
+
+        let actionButtonsHtml = "";
+        if (isDelivered) {
+            actionButtonsHtml = `
+                <button type="button" class="btn btn-warning amazon-action-pill mb-2" onclick="openOrderInvoiceModal(${Number(element.id)})">
+                    Get product support / Invoice
+                </button>
+                <button type="button" class="btn btn-outline-secondary amazon-action-pill mb-2 write-review-order-btn">
+                    Write a product review
+                </button>
+                ${isReturnEligible ? `
+                <button type="button" class="btn btn-outline-warning amazon-action-pill d-inline-flex align-items-center justify-content-center gap-1"
+                        data-order-id="${element.id}"
+                        onclick="requestReturn(this)">
+                    <span class="material-symbols-outlined" style="font-size:16px;">assignment_return</span>
+                    <span>Return item</span>
+                </button>` : ""}
+            `;
+        } else if (isCancelled || isReturnRequested || isReturned) {
+            actionButtonsHtml = "";
+        } else {
+            const canCancel = currentStatus === "order placed" && !isAssigned;
+            actionButtonsHtml = `
+                <button type="button" class="btn btn-primary amazon-action-pill mb-2 d-inline-flex align-items-center justify-content-center gap-1"
+                        data-order-id="${element.id}"
+                        onclick="openTracking(this)">
+                    <span class="material-symbols-outlined" style="font-size:16px;">local_shipping</span>
+                    <span>Track package</span>
+                </button>
+                ${canCancel ? `
+                <button type="button" class="btn btn-outline-danger amazon-action-pill d-inline-flex align-items-center justify-content-center gap-1"
+                        data-order-id="${element.id}"
+                        onclick="cancelOrder(this)">
+                    <span class="material-symbols-outlined" style="font-size:16px;">cancel</span>
+                    <span>Cancel order</span>
+                </button>` : ""}
+            `;
+        }
+
+        const card = document.createElement("div");
+        card.className = "amazon-order-card";
+        card.innerHTML = `
+            <div class="amazon-order-card-header">
+                <div class="amazon-order-meta-group">
+                    <div>
+                        <span class="amazon-meta-label">ORDER PLACED</span>
+                        <span class="amazon-meta-value">${escapeReviewHTML(formatAmazonLongDate(element.date))}</span>
+                    </div>
+                    <div>
+                        <span class="amazon-meta-label">TOTAL</span>
+                        <span class="amazon-meta-value">&#8377;${lineTotal.toFixed(2)}</span>
+                    </div>
+                    <div title="${escapeReviewHTML(element.ship_address || "")}">
+                        <span class="amazon-meta-label">SHIP TO</span>
+                        <span class="amazon-meta-value text-primary">${escapeReviewHTML(element.ship_to || receivedUsername || "Customer")}</span>
+                    </div>
+                    <div>
+                        <span class="amazon-meta-label">PAYMENT</span>
+                        <span class="amazon-meta-value">${escapeReviewHTML(element.payment_mode || "Cash on Delivery")}</span>
+                    </div>
+                </div>
+                <div class="text-md-end">
+                    <div class="fw-semibold">ORDER # ${element.id}</div>
+                    <div class="d-flex gap-2 justify-content-md-end mt-1">
+                        <a href="#" class="text-primary text-decoration-none" onclick="openOrderInvoiceModal(${Number(element.id)}); return false;">View order details</a>
+                        <span class="text-secondary">|</span>
+                        <a href="#" class="text-primary text-decoration-none" onclick="openOrderInvoiceModal(${Number(element.id)}); return false;">Invoice</a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="amazon-order-card-body">
+                <div class="row align-items-center g-3">
+                    <div class="col-md-8">
+                        <h5 class="${statusClass} fw-bold mb-1">${escapeReviewHTML(statusHeadline)}</h5>
+                        <p class="small text-secondary mb-3">${escapeReviewHTML(statusDescription)}</p>
+
+                        <div class="d-flex gap-3 align-items-start">
+                            <img src="${normalizeAssetUrl(element.path)}"
+                                 class="rounded border flex-shrink-0"
+                                 style="width: 90px; height: 90px; object-fit: cover;"
+                                 alt="Product Image">
+                            <div>
+                                <a href="#" class="fw-semibold text-primary text-decoration-none d-block mb-1 review-order-prod-link">
+                                    ${escapeReviewHTML(element.productname)}
+                                </a>
+                                <div class="small text-secondary mb-1">Quantity: <b class="text-body">${qty}</b></div>
+                                ${element.expected_delivery && !isDelivered && !isCancelled && !isReturned ? `
+                                <div class="expected-delivery-pill mb-2">
+                                    <span class="material-symbols-outlined" style="font-size:15px;">event_available</span>
+                                    <span>Expected Delivery: ${escapeReviewHTML(element.expected_delivery)}</span>
+                                </div>` : ""}
+                                ${isDelivered ? `
+                                <div class="small text-secondary mb-2">
+                                    ${isReturnEligible ? "Return eligible within 7 days of delivery" : "Return window closed (7 days)"}
+                                </div>` : ""}
+                                ${(isReturnRequested || isReturned) && element.return_reason ? `
+                                <div class="small text-secondary mb-2">
+                                    Return Reason: <b class="text-body">${escapeReviewHTML(element.return_reason)}</b>
+                                </div>` : ""}
+                                <button type="button" class="amazon-buy-again-btn buy-again-action-btn">
+                                    <span class="material-symbols-outlined" style="font-size:16px;">replay</span>
+                                    <span>Buy It Again</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-md-4 d-flex flex-column align-items-stretch">
+                        ${actionButtonsHtml}
+                    </div>
+                </div>
+            </div>
+        `;
+
+        card.querySelector(".review-order-prod-link")?.addEventListener("click", (e) => {
+            e.preventDefault();
+            openProductFromOrder(element.productname);
+        });
+        card.querySelector(".buy-again-action-btn")?.addEventListener("click", () => {
+            buyOrderItemAgain(element.productname);
+        });
+        const writeReviewBtn = card.querySelector(".write-review-order-btn");
+        if (writeReviewBtn) {
+            writeReviewBtn.addEventListener("click", () => openProductFromOrder(element.productname));
+        }
+
+        ordersList.appendChild(card);
+    }
+}
+
+async function displayOrders() {
+
+    const email = localStorage.getItem("email");
     const ordersList = document.getElementById("ordersList");
+    const filterBar = document.getElementById("orderFilterBar");
+
+    if (!email) {
+        if (filterBar) filterBar.style.display = "none";
+        if (ordersList) {
+            ordersList.innerHTML = `
+                <div class="container mt-4">
+                    <div class="card p-4 text-center">
+                        <span class="material-symbols-outlined text-primary mb-2" style="font-size:44px;">receipt_long</span>
+                        <h5 class="fw-bold mb-2">Sign in to view your orders</h5>
+                        <p class="text-secondary small mb-3">Track packages, cancel eligible orders, and manage 7-day returns after signing in.</p>
+                        <div class="d-flex justify-content-center gap-2">
+                            <button type="button" class="btn btn-primary btn-sm px-4" onclick="goToLoginFromGuest('login')">Sign In</button>
+                            <button type="button" class="btn btn-outline-primary btn-sm px-4" onclick="goToLoginFromGuest('register')">Create Account</button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+        return;
+    }
 
     try {
 
@@ -2780,103 +4018,202 @@ async function displayOrders() {
             return;
         }
 
-        ordersList.innerHTML = "";
-
-        if (data.length === 0) {
-            ordersList.innerHTML = `
-                <div class="container mt-4">
-                    <div class="card p-4 text-center">
-                        <h5>No orders found</h5>
-                    </div>
-                </div>
-            `;
-            return;
-        }
-
-        for (const element of data) {
-
-            const currentStatus = (element.status || "order placed")
-                .trim()
-                .toLowerCase();
-
-            const displayStatus = currentStatus
-                .split(" ")
-                .map(word => word.charAt(0).toUpperCase() + word.slice(1))
-                .join(" ");
-
-            const isDelivered = currentStatus === "delivered";
-
-            const container = document.createElement("div");
-
-            container.className = "container mt-4";
-
-            container.innerHTML = `
-
-                <div class="card p-3">
-
-                    <div class="row align-items-center">
-
-                        <div class="col-md-2">
-
-                            <img src="http://localhost:5000/${element.path || ''}"
-                                 class="img-fluid"
-                                 style="width: 100px; height: 100px; object-fit: contain;"
-                                 alt="Product Image">
-
-                        </div>
-
-                        <div class="col-md-6">
-
-                            <h4>${element.productname}</h4>
-
-                            <p class="mb-1">
-                                Quantity: <b>${element.quantity}</b>
-                            </p>
-
-                            <p class="mb-1">
-                                Order ID: <b>${element.id}</b>
-                            </p>
-
-                        </div>
-
-                        <div class="col-md-4 text-md-end">
-
-                            <h5 class="text-success">
-                                ${displayStatus}
-                            </h5>
-
-                            <p>
-                                ${isDelivered
-                                    ? "Your order has been delivered."
-                                    : "Your order is currently " + displayStatus.toLowerCase() + "."}
-                            </p>
-
-                            <button class="btn btn-primary"
-                                    data-order-id="${element.id}"
-                                    onclick="openTracking(this)"
-                                    ${isDelivered ? "disabled" : ""}>
-
-                                ${isDelivered ? "Delivered" : "Track Order"}
-
-                            </button>
-
-                        </div>
-
-                    </div>
-
-                </div>
-
-            `;
-
-            ordersList.appendChild(container);
-
-        }
+        cachedCustomerOrders = Array.isArray(data) ? data : [];
+        renderFilteredOrders();
 
     } catch (error) {
 
         console.log("Unable to display orders:", error);
 
     }
+
+}
+
+
+/* ==========================
+   CANCEL ORDER
+========================== */
+
+async function cancelOrder(button) {
+
+    const orderId = button.dataset.orderId;
+    const email = localStorage.getItem("email");
+
+    if (!email || !orderId) return;
+
+    if (!confirm("Are you sure you want to cancel this order?")) {
+        return;
+    }
+
+    button.disabled = true;
+
+    try {
+
+        const response = await fetch("http://localhost:5000/cancelOrder", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                email,
+                orderId
+            })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            showCartMessage(data.msg || "Unable to cancel order", false);
+            await displayOrders();
+            return;
+        }
+
+        showCartMessage(data.msg || "Order cancelled successfully", true);
+        await displayOrders();
+
+    } catch (error) {
+
+        console.error("Cancel order error:", error);
+        showCartMessage("Something went wrong while cancelling the order", false);
+        button.disabled = false;
+
+    }
+
+}
+
+
+/* ==========================
+   REQUEST RETURN
+========================== */
+
+let pendingReturnOrderId = null;
+
+function openReturnReasonModal(orderId) {
+    const modal = document.getElementById("returnReasonModal");
+    const form = document.getElementById("returnReasonForm");
+    const otherWrap = document.getElementById("otherReturnReasonWrap");
+    const otherInput = document.getElementById("otherReturnReasonInput");
+    const errorEl = document.getElementById("returnReasonError");
+
+    if (!modal || !form) return;
+
+    pendingReturnOrderId = orderId;
+    form.reset();
+    if (otherWrap) otherWrap.style.display = "none";
+    if (otherInput) otherInput.value = "";
+    if (errorEl) {
+        errorEl.textContent = "";
+        errorEl.style.display = "none";
+    }
+
+    modal.classList.add("show");
+}
+
+function closeReturnReasonModal() {
+    const modal = document.getElementById("returnReasonModal");
+    if (modal) modal.classList.remove("show");
+    pendingReturnOrderId = null;
+}
+
+document.querySelectorAll('input[name="returnReasonRadio"]').forEach(radio => {
+    radio.addEventListener("change", () => {
+        const otherWrap = document.getElementById("otherReturnReasonWrap");
+        const errorEl = document.getElementById("returnReasonError");
+        if (otherWrap) {
+            otherWrap.style.display = radio.value === "Other" ? "block" : "none";
+        }
+        if (errorEl) {
+            errorEl.textContent = "";
+            errorEl.style.display = "none";
+        }
+    });
+});
+
+document.getElementById("returnReasonModal")?.addEventListener("click", function (event) {
+    if (event.target === this) {
+        closeReturnReasonModal();
+    }
+});
+
+document.getElementById("returnReasonForm")?.addEventListener("submit", async function (event) {
+    event.preventDefault();
+
+    const email = localStorage.getItem("email");
+    const orderId = pendingReturnOrderId;
+    const errorEl = document.getElementById("returnReasonError");
+    const submitBtn = document.getElementById("submitReturnReasonBtn");
+
+    if (!email || !orderId) return;
+
+    const selectedRadio = document.querySelector('input[name="returnReasonRadio"]:checked');
+    if (!selectedRadio) {
+        if (errorEl) {
+            errorEl.textContent = "Please select a return reason.";
+            errorEl.style.display = "block";
+        }
+        return;
+    }
+
+    let returnReason = selectedRadio.value;
+    if (returnReason === "Other") {
+        const customReason = (document.getElementById("otherReturnReasonInput")?.value || "").trim();
+        if (!customReason) {
+            if (errorEl) {
+                errorEl.textContent = "Please describe your return reason.";
+                errorEl.style.display = "block";
+            }
+            return;
+        }
+        returnReason = customReason;
+    }
+
+    if (submitBtn) submitBtn.disabled = true;
+
+    try {
+        const response = await fetch("http://localhost:5000/returnOrder", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                email,
+                orderId,
+                returnReason
+            })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            if (errorEl) {
+                errorEl.textContent = data.msg || "Unable to submit return request";
+                errorEl.style.display = "block";
+            }
+            return;
+        }
+
+        closeReturnReasonModal();
+        showCartMessage(data.msg || "Return request submitted successfully", true);
+        await displayOrders();
+    } catch (error) {
+        console.error("Return order error:", error);
+        if (errorEl) {
+            errorEl.textContent = "Something went wrong while requesting return";
+            errorEl.style.display = "block";
+        }
+    } finally {
+        if (submitBtn) submitBtn.disabled = false;
+    }
+});
+
+function requestReturn(button) {
+
+    const orderId = button.dataset.orderId;
+    const email = localStorage.getItem("email");
+
+    if (!email || !orderId) return;
+
+    openReturnReasonModal(orderId);
 
 }
 
@@ -2973,6 +4310,18 @@ async function openTracking(button) {
 
         document.getElementById("status").textContent = statusText;
 
+        const expRow = document.getElementById("expectedDeliveryRow");
+        const expText = document.getElementById("expectedDeliveryDisplay");
+        if (expRow && expText) {
+            if (data.expected_delivery && currentStatus !== "delivered" && currentStatus !== "cancelled") {
+                expText.textContent = data.expected_delivery;
+                expRow.style.display = "block";
+            } else {
+                expText.textContent = "";
+                expRow.style.display = "none";
+            }
+        }
+
         /* Show popup */
 
         document.getElementById("tracking").style.display = "block";
@@ -3008,8 +4357,10 @@ function showOrders() {
     wishlistSection.style.display = "none";
     cartSection.style.display = "none";
     ordersSection.style.display = "block";
-    document.getElementById("ContinueShopping").style.display = "block";
-    updatePageHeading('My - <span class="text-success">Orders</span>');
+    setActiveNav("navOrders");
+    const backBtn = document.getElementById("backToProductsBtn");
+    if (backBtn) backBtn.style.display = "inline-flex";
+    updatePageHeading('My <span class="text-success">Orders</span>');
     displayOrders();
 }
 

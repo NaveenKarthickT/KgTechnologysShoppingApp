@@ -8,6 +8,8 @@ console.log("Agent Dashboard loaded");
 const assignedContainer = document.getElementById("assigned-items");
 const pickedContainer = document.getElementById("picked-items");
 const pickedCount = document.getElementById("picked-count");
+const returnContainer = document.getElementById("return-items");
+const returnCount = document.getElementById("return-count");
 
 // ==========================================
 // AGENT DETAILS
@@ -35,6 +37,37 @@ const deliveryStatuses = [
 // ==========================================
 
 let assignedItems = [];
+const AGENT_PAGE_SIZE = 3;
+let assignedPage = 1;
+let pickedPage = 1;
+
+function renderAgentPagination(containerId, currentPage, totalPages, onPageChange) {
+    const paginationEl = document.getElementById(containerId);
+    if (!paginationEl) return;
+
+    paginationEl.innerHTML = "";
+    if (totalPages <= 1) return;
+
+    const createItem = (label, page, disabled, active) => {
+        const li = document.createElement("li");
+        li.className = `page-item${disabled ? " disabled" : ""}${active ? " active" : ""}`;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "page-link";
+        btn.textContent = label;
+        if (!disabled && !active) {
+            btn.addEventListener("click", () => onPageChange(page));
+        }
+        li.appendChild(btn);
+        return li;
+    };
+
+    paginationEl.appendChild(createItem("Prev", currentPage - 1, currentPage <= 1, false));
+    for (let p = 1; p <= totalPages; p++) {
+        paginationEl.appendChild(createItem(String(p), p, false, p === currentPage));
+    }
+    paginationEl.appendChild(createItem("Next", currentPage + 1, currentPage >= totalPages, false));
+}
 
 // ==========================================
 // PROFILE
@@ -127,6 +160,12 @@ function showSection(sectionId, clickedElement) {
     if (sectionId === "assigned-section") {
         renderAssignedItems();
     }
+
+    // Refresh return requests section display
+    if (sectionId === "return-section") {
+        renderReturnRequests();
+        getAssignedItems(true);
+    }
 }
 
 // ==========================================
@@ -143,28 +182,38 @@ function escapeHTML(value) {
         .replace(/'/g, "&#039;");
 }
 
+function normalizeAgentMediaUrl(path) {
+    if (!path) return "";
+    const cleaned = String(path).replace(/\\/g, "/").replace(/^\/+/, "");
+    return `${API}/${cleaned}`;
+}
+
 // ==========================================
 // GET ASSIGNED ITEMS FROM DATABASE
 // ==========================================
 
-async function getAssignedItems() {
+async function getAssignedItems(silent = false) {
 
     if (!agentName) {
-        assignedContainer.innerHTML = `
-            <div class="col-12">
-                <div class="alert alert-danger">
-                    Agent session not found. Please login again.
+        if (!silent) {
+            assignedContainer.innerHTML = `
+                <div class="col-12">
+                    <div class="alert alert-danger">
+                        Agent session not found. Please login again.
+                    </div>
                 </div>
-            </div>
-        `;
+            `;
+        }
         return;
     }
 
-    assignedContainer.innerHTML = `
-        <div class="col-12">
-            <p>Loading assigned items...</p>
-        </div>
-    `;
+    if (!silent) {
+        assignedContainer.innerHTML = `
+            <div class="col-12">
+                <p>Loading assigned items...</p>
+            </div>
+        `;
+    }
 
     try {
 
@@ -176,13 +225,15 @@ async function getAssignedItems() {
 
         if (!response.ok || !Array.isArray(data)) {
 
-            assignedContainer.innerHTML = `
-                <div class="col-12">
-                    <div class="alert alert-danger">
-                        Unable to load assigned items.
+            if (!silent) {
+                assignedContainer.innerHTML = `
+                    <div class="col-12">
+                        <div class="alert alert-danger">
+                            Unable to load assigned items.
+                        </div>
                     </div>
-                </div>
-            `;
+                `;
+            }
 
             console.error("API error:", data);
             return;
@@ -191,21 +242,68 @@ async function getAssignedItems() {
         // Data fetched from MySQL
         assignedItems = data;
 
-        // Render both sections
+        // Update shift stats & render all sections
+        updateAgentShiftStats();
         renderAssignedItems();
         renderPickedItems();
+        renderReturnRequests();
 
     } catch (error) {
 
         console.error("Error loading assigned items:", error);
 
-        assignedContainer.innerHTML = `
-            <div class="col-12">
-                <div class="alert alert-danger">
-                    Server connection failed. Please try again.
+        if (!silent) {
+            assignedContainer.innerHTML = `
+                <div class="col-12">
+                    <div class="alert alert-danger">
+                        Server connection failed. Please try again.
+                    </div>
                 </div>
-            </div>
-        `;
+            `;
+        }
+    }
+}
+
+function updateAgentShiftStats() {
+    const items = Array.isArray(assignedItems) ? assignedItems : [];
+    const assignedCnt = items.filter(i => !i.delivery_status || i.delivery_status === "Assigned").length;
+    const transitCnt = items.filter(i => i.delivery_status === "Out for Delivery").length;
+    const deliveredCnt = items.filter(i => i.delivery_status === "Delivered").length;
+    const returnsCnt = items.filter(i => i.delivery_status === "Return Requested").length;
+
+    const assignedEl = document.getElementById("agentStatAssigned");
+    const transitEl = document.getElementById("agentStatInTransit");
+    const deliveredEl = document.getElementById("agentStatDelivered");
+    const returnsEl = document.getElementById("agentStatReturns");
+
+    if (assignedEl) assignedEl.textContent = assignedCnt;
+    if (transitEl) transitEl.textContent = transitCnt;
+    if (deliveredEl) deliveredEl.textContent = deliveredCnt;
+    if (returnsEl) returnsEl.textContent = returnsCnt;
+
+    const totalPickedOrDone = items.filter(i => i.delivery_status && i.delivery_status !== "Assigned").length;
+    const rate = totalPickedOrDone > 0 ? Math.round((deliveredCnt / totalPickedOrDone) * 100) : 0;
+
+    const rateText = document.getElementById("agentDeliveryRateText");
+    const rateBar = document.getElementById("agentDeliveryRateBar");
+    if (rateText) rateText.textContent = `${rate}% (${deliveredCnt} / ${totalPickedOrDone} completed)`;
+    if (rateBar) {
+        rateBar.style.width = `${rate}%`;
+        rateBar.setAttribute("aria-valuenow", String(rate));
+    }
+}
+
+async function copyAgentAddress(text, btn) {
+    if (!text) return;
+    try {
+        await navigator.clipboard.writeText(text);
+        if (btn) {
+            const orig = btn.textContent;
+            btn.textContent = "Copied!";
+            setTimeout(() => { btn.textContent = orig; }, 1400);
+        }
+    } catch (_err) {
+        // Fallback ignored cleanly when clipboard permissions are unavailable
     }
 }
 
@@ -217,78 +315,100 @@ function renderAssignedItems() {
 
     assignedContainer.innerHTML = "";
 
+    const searchQuery = (document.getElementById("assignedSearchInput")?.value || "").trim().toLowerCase();
+
     // Only items which are not picked yet
-    const availableItems = assignedItems.filter(item =>
-        !item.delivery_status || item.delivery_status === "Assigned"
-    );
+    const availableItems = assignedItems.filter(item => {
+        const isAvailable = !item.delivery_status || item.delivery_status === "Assigned";
+        if (!isAvailable) return false;
+        if (!searchQuery) return true;
+        return (
+            String(item.order_id || "").toLowerCase().includes(searchQuery) ||
+            String(item.product_name || "").toLowerCase().includes(searchQuery) ||
+            String(item.address || "").toLowerCase().includes(searchQuery)
+        );
+    });
 
     if (availableItems.length === 0) {
 
         assignedContainer.innerHTML = `
-            <div class="col-12">
-                <div class="alert alert-info">
-                    No assigned items available.
-                </div>
+            <div class="alert alert-info">
+                No assigned items available.
             </div>
         `;
+        renderAgentPagination("assigned-pagination", 1, 0, () => {});
 
         return;
     }
 
-    availableItems.forEach(item => {
+    const totalPages = Math.max(1, Math.ceil(availableItems.length / AGENT_PAGE_SIZE));
+    if (assignedPage > totalPages) assignedPage = totalPages;
+    if (assignedPage < 1) assignedPage = 1;
+    const startIdx = (assignedPage - 1) * AGENT_PAGE_SIZE;
+    const pageItems = availableItems.slice(startIdx, startIdx + AGENT_PAGE_SIZE);
 
-        const card = document.createElement("div");
-        card.className = "col-md-4";
+    const wrapper = document.createElement("div");
+    wrapper.className = "card shadow-sm p-3";
+    wrapper.innerHTML = `
+        <div class="table-responsive">
+            <table class="table table-bordered table-hover align-middle text-center mb-0 agent-table">
+                <thead>
+                    <tr>
+                        <th>Order ID</th>
+                        <th>Image</th>
+                        <th>Product Name</th>
+                        <th>Address</th>
+                        <th>Status</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+    `;
 
-        card.innerHTML = `
-            <div class="card item-card h-100 p-3 shadow-sm">
+    const tbody = wrapper.querySelector("tbody");
 
-                <div class="d-flex justify-content-center">
-                    <img
-                        src="${API}/${escapeHTML(item.prod_path || "")}"
-                        class="item-image"
-                        alt="Product"
-                        onerror="this.style.display='none'">
-                </div>
-
-                <h5 class="text-center mt-3">
-                    ${escapeHTML(item.product_name)}
-                </h5>
-
-                <hr>
-
-                <p>
-                    <strong>Order ID:</strong>
-                    ${escapeHTML(item.order_id)}
-                </p>
-
-                <p>
-                    <strong>Address:</strong>
-                    ${escapeHTML(item.address || "No address available")}
-                </p>
-
-                <p>
-                    <strong>Status:</strong>
-                    <span class="badge bg-secondary">
-                        Assigned
-                    </span>
-                </p>
-
-               <button class="btn btn-primary w-100 pick-btn">
-    📦 Pick Item
-</button>
-
-            </div>
+    pageItems.forEach(item => {
+        const row = document.createElement("tr");
+        row.innerHTML = `
+            <td class="fw-semibold">#${escapeHTML(item.order_id)}</td>
+            <td>
+                <img
+                    src="${escapeHTML(normalizeAgentMediaUrl(item.prod_path || ""))}"
+                    class="table-thumb"
+                    alt="Product"
+                    onerror="this.style.display='none'">
+            </td>
+            <td class="fw-semibold">${escapeHTML(item.product_name)}</td>
+            <td class="text-start small" style="min-width: 200px;">
+                <div>${escapeHTML(item.address || "No address available")}</div>
+                ${item.address ? `<button type="button" class="btn btn-outline-secondary copy-addr-btn mt-1">Copy</button>` : ""}
+            </td>
+            <td><span class="badge bg-secondary">Assigned</span></td>
+            <td>
+                <button class="btn btn-primary btn-sm px-3 pick-btn">
+                    📦 Pick Item
+                </button>
+            </td>
         `;
 
-        // Pick button
-        const pickButton = card.querySelector(".pick-btn");
-
-        pickButton.addEventListener("click", function() {
-            pickItem(item, pickButton);
+        row.querySelector(".copy-addr-btn")?.addEventListener("click", function() {
+            copyAgentAddress(item.address, this);
         });
 
-        assignedContainer.appendChild(card);
+        const pickButton = row.querySelector(".pick-btn");
+        pickButton.addEventListener("click", function() {
+            openPickDeliveryModal(item, pickButton);
+        });
+
+        tbody.appendChild(row);
+    });
+
+    assignedContainer.appendChild(wrapper);
+    renderAgentPagination("assigned-pagination", assignedPage, totalPages, (nextPage) => {
+        assignedPage = nextPage;
+        renderAssignedItems();
     });
 }
 
@@ -296,11 +416,105 @@ function renderAssignedItems() {
 // PICK ITEM - UPDATE DATABASE
 // ==========================================
 
-async function pickItem(item, button) {
+let pendingPickItem = null;
+let pendingPickButton = null;
+
+function openPickDeliveryModal(item, button) {
+    const modal = document.getElementById("pickDeliveryModal");
+    const label = document.getElementById("pickModalProductLabel");
+    const dateInput = document.getElementById("pickExpectedDate");
+    const slotSelect = document.getElementById("pickExpectedSlot");
+    const noteInput = document.getElementById("pickExpectedNote");
+    const errorEl = document.getElementById("pickDeliveryError");
+
+    if (!modal || !dateInput) {
+        pickItem(item, button);
+        return;
+    }
+
+    pendingPickItem = item;
+    pendingPickButton = button;
+
+    if (label) {
+        label.textContent = `Order #${item.order_id} • ${item.product_name}`;
+    }
+
+    const today = new Date();
+    const todayStr = today.toISOString().split("T")[0];
+    const tomorrow = new Date(today.getTime() + 86400000);
+    const tomorrowStr = tomorrow.toISOString().split("T")[0];
+
+    dateInput.min = todayStr;
+    dateInput.value = tomorrowStr;
+    if (slotSelect) slotSelect.value = "9 AM - 9 PM";
+    if (noteInput) noteInput.value = "";
+    if (errorEl) {
+        errorEl.textContent = "";
+        errorEl.style.display = "none";
+    }
+
+    modal.classList.add("show");
+}
+
+function closePickDeliveryModal() {
+    document.getElementById("pickDeliveryModal")?.classList.remove("show");
+    pendingPickItem = null;
+    pendingPickButton = null;
+}
+
+document.getElementById("pickDeliveryModal")?.addEventListener("click", function (e) {
+    if (e.target === this) {
+        closePickDeliveryModal();
+    }
+});
+
+async function confirmPickWithDelivery() {
+    if (!pendingPickItem) return;
+
+    const dateVal = document.getElementById("pickExpectedDate")?.value || "";
+    const slotVal = document.getElementById("pickExpectedSlot")?.value || "";
+    const noteVal = (document.getElementById("pickExpectedNote")?.value || "").trim();
+    const errorEl = document.getElementById("pickDeliveryError");
+    const confirmBtn = document.getElementById("confirmPickDeliveryBtn");
+
+    if (!dateVal) {
+        if (errorEl) {
+            errorEl.textContent = "Please choose an expected delivery date.";
+            errorEl.style.display = "block";
+        }
+        return;
+    }
+
+    const parsedDate = new Date(`${dateVal}T00:00:00`);
+    const formattedDate = Number.isNaN(parsedDate.getTime())
+        ? dateVal
+        : parsedDate.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+
+    let expectedDelivery = formattedDate;
+    if (slotVal) expectedDelivery += ` (${slotVal})`;
+    if (noteVal) expectedDelivery += ` - ${noteVal}`;
+
+    if (confirmBtn) confirmBtn.disabled = true;
+    const itemToPick = pendingPickItem;
+    const triggerBtn = pendingPickButton;
+
+    const ok = await pickItem(itemToPick, triggerBtn, expectedDelivery);
+    if (confirmBtn) confirmBtn.disabled = false;
+    if (ok) {
+        closePickDeliveryModal();
+    } else if (errorEl) {
+        errorEl.textContent = "Unable to confirm pick. Please try again.";
+        errorEl.style.display = "block";
+    }
+}
+
+async function pickItem(item, button, expectedDelivery) {
 
     // Prevent multiple clicks
-    button.disabled = true;
-    button.textContent = "Picking...";
+    if (button) {
+        button.disabled = true;
+        button.textContent = "Picking...";
+    }
 
     try {
 
@@ -315,7 +529,8 @@ async function pickItem(item, button) {
             body: JSON.stringify({
                 order_id: item.order_id,
                 product_name: item.product_name,
-                agent_name: agentName
+                agent_name: agentName,
+                expected_delivery: expectedDelivery
             })
         });
 
@@ -325,10 +540,12 @@ async function pickItem(item, button) {
 
             alert(data.msg || "Unable to pick item.");
 
-            button.disabled = false;
-            button.textContent = "Pick Item";
+            if (button) {
+                button.disabled = false;
+                button.textContent = "📦 Pick Item";
+            }
 
-            return;
+            return false;
         }
 
         // Successfully updated in MySQL
@@ -341,6 +558,7 @@ async function pickItem(item, button) {
         const pickedNav = document.querySelectorAll(".tags strong")[1];
 
         showSection("picked-section", pickedNav);
+        return true;
 
     } catch (error) {
 
@@ -348,8 +566,11 @@ async function pickItem(item, button) {
 
         alert("Server connection failed. Item was not picked.");
 
-        button.disabled = false;
-        button.textContent = "Pick Item";
+        if (button) {
+            button.disabled = false;
+            button.textContent = "📦 Pick Item";
+        }
+        return false;
     }
 }
 
@@ -361,34 +582,76 @@ function renderPickedItems() {
 
     pickedContainer.innerHTML = "";
 
-    // Items already picked from the database
-    const picked = assignedItems.filter(item =>
+    const pickedQuery = (document.getElementById("pickedSearchInput")?.value || "").trim().toLowerCase();
+    const statusFilter = document.getElementById("pickedStatusFilter")?.value || "All";
+
+    // Items already picked from the database (excluding active return requests)
+    const allPicked = assignedItems.filter(item =>
         item.delivery_status &&
-        item.delivery_status !== "Assigned"
+        item.delivery_status !== "Assigned" &&
+        item.delivery_status !== "Return Requested"
     );
 
     // Update count
     if (pickedCount) {
-        pickedCount.textContent = picked.length;
+        pickedCount.textContent = allPicked.length;
     }
+
+    const picked = allPicked.filter(item => {
+        const matchesStatus = statusFilter === "All" || item.delivery_status === statusFilter;
+        if (!matchesStatus) return false;
+        if (!pickedQuery) return true;
+        return (
+            String(item.order_id || "").toLowerCase().includes(pickedQuery) ||
+            String(item.product_name || "").toLowerCase().includes(pickedQuery) ||
+            String(item.address || "").toLowerCase().includes(pickedQuery)
+        );
+    });
 
     if (picked.length === 0) {
 
         pickedContainer.innerHTML = `
-            <div class="col-12">
-                <div class="alert alert-info">
-                    You haven't picked any items yet.
-                </div>
+            <div class="alert alert-info">
+                You haven't picked any items yet.
             </div>
         `;
+        renderAgentPagination("picked-pagination", 1, 0, () => {});
 
         return;
     }
 
-    picked.forEach(item => {
+    const totalPickedPages = Math.max(1, Math.ceil(picked.length / AGENT_PAGE_SIZE));
+    if (pickedPage > totalPickedPages) pickedPage = totalPickedPages;
+    if (pickedPage < 1) pickedPage = 1;
+    const pickedStartIdx = (pickedPage - 1) * AGENT_PAGE_SIZE;
+    const pagedPicked = picked.slice(pickedStartIdx, pickedStartIdx + AGENT_PAGE_SIZE);
 
-        const card = document.createElement("div");
-        card.className = "col-md-4";
+    const wrapper = document.createElement("div");
+    wrapper.className = "card shadow-sm p-3";
+    wrapper.innerHTML = `
+        <div class="table-responsive">
+            <table class="table table-bordered table-hover align-middle text-center mb-0 agent-table">
+                <thead>
+                    <tr>
+                        <th>Order ID</th>
+                        <th>Image</th>
+                        <th>Product Name</th>
+                        <th>Address</th>
+                        <th>Picked Date</th>
+                        <th>Expected Delivery</th>
+                        <th>Updated Date</th>
+                        <th>Current Status</th>
+                        <th>Update Status</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+    `;
+
+    const tbody = wrapper.querySelector("tbody");
+
+    pagedPicked.forEach(item => {
 
         // Status badge color
         let statusColor = "primary";
@@ -397,7 +660,7 @@ function renderPickedItems() {
             statusColor = "success";
         }
         else if (item.delivery_status === "Can't Reach Customer") {
-            statusColor = "warning";
+            statusColor = "warning text-dark";
         }
         else if (item.delivery_status === "Returned") {
             statusColor = "danger";
@@ -406,92 +669,62 @@ function renderPickedItems() {
             statusColor = "primary";
         }
 
-        // Format picked date
+        // Format picked date (date only)
         let pickedDate = "-";
-
         if (item.picked_at) {
-            pickedDate = new Date(item.picked_at).toLocaleString();
+            pickedDate = new Date(item.picked_at).toLocaleDateString();
         }
 
-        // Format updated date
+        // Format updated date (date only)
         let updatedDate = "-";
-
         if (item.status_updated_at) {
-            updatedDate = new Date(item.status_updated_at).toLocaleString();
+            updatedDate = new Date(item.status_updated_at).toLocaleDateString();
         }
 
-        card.innerHTML = `
-            <div class="card item-card h-100 p-3 shadow-sm">
-
-                <div class="d-flex justify-content-center">
-                    <img
-                        src="${API}/${escapeHTML(item.prod_path || "")}"
-                        class="item-image"
-                        alt="Product"
-                        onerror="this.style.display='none'">
+        const row = document.createElement("tr");
+        row.innerHTML = `
+            <td class="fw-semibold">#${escapeHTML(item.order_id)}</td>
+            <td>
+                <img
+                    src="${escapeHTML(normalizeAgentMediaUrl(item.prod_path || ""))}"
+                    class="table-thumb"
+                    alt="Product"
+                    onerror="this.style.display='none'">
+            </td>
+            <td class="fw-semibold">${escapeHTML(item.product_name)}</td>
+            <td class="text-start small" style="min-width: 180px;">${escapeHTML(item.address || "No address available")}</td>
+            <td class="small">${escapeHTML(pickedDate)}</td>
+            <td class="small fw-semibold text-primary">${escapeHTML(item.expected_delivery || "-")}</td>
+            <td class="small">${escapeHTML(updatedDate)}</td>
+            <td>
+                <span class="badge bg-${statusColor} status-label">
+                    ${escapeHTML(item.delivery_status)}
+                </span>
+            </td>
+            <td style="min-width: 210px;">
+                <div class="d-flex flex-column gap-2">
+                    <select class="form-select form-select-sm status-select">
+                        ${deliveryStatuses.map(status => `
+                            <option value="${escapeHTML(status)}">
+                                ${escapeHTML(status)}
+                            </option>
+                        `).join("")}
+                    </select>
+                    <button class="btn btn-outline-primary btn-sm update-btn">
+                        Update Status
+                    </button>
                 </div>
-
-                <h5 class="text-center mt-3">
-                    ${escapeHTML(item.product_name)}
-                </h5>
-
-                <hr>
-
-                <p>
-                    <strong>Order ID:</strong>
-                    ${escapeHTML(item.order_id)}
-                </p>
-
-                <p>
-                    <strong>Address:</strong>
-                    ${escapeHTML(item.address || "No address available")}
-                </p>
-
-                <p>
-                    <strong>Picked At:</strong>
-                    ${escapeHTML(pickedDate)}
-                </p>
-
-                <p>
-                    <strong>Last Updated:</strong>
-                    ${escapeHTML(updatedDate)}
-                </p>
-
-                <p>
-                    <strong>Current Status:</strong>
-                    <span class="badge bg-${statusColor} status-label">
-                        ${escapeHTML(item.delivery_status)}
-                    </span>
-                </p>
-
-                <label class="form-label fw-bold">
-                    Update Delivery Status
-                </label>
-
-                <select class="form-select status-select">
-                    ${deliveryStatuses.map(status => `
-                        <option value="${escapeHTML(status)}">
-                            ${escapeHTML(status)}
-                        </option>
-                    `).join("")}
-                </select>
-
-                <button class="btn btn-outline-primary mt-2 update-btn">
-                    Update Status
-                </button>
-
-            </div>
+            </td>
         `;
 
-        const statusSelect = card.querySelector(".status-select");
-        const updateButton = card.querySelector(".update-btn");
+        const statusSelect = row.querySelector(".status-select");
+        const updateButton = row.querySelector(".update-btn");
 
         // Set currently saved status
         statusSelect.value = item.delivery_status;
 
         // Update button
         updateButton.addEventListener("click", function() {
-
             const newStatus = statusSelect.value;
 
             if (newStatus === item.delivery_status) {
@@ -502,8 +735,121 @@ function renderPickedItems() {
             updateDeliveryStatus(item, newStatus, updateButton);
         });
 
-        pickedContainer.appendChild(card);
+        tbody.appendChild(row);
     });
+
+    pickedContainer.appendChild(wrapper);
+    renderAgentPagination("picked-pagination", pickedPage, totalPickedPages, (nextPage) => {
+        pickedPage = nextPage;
+        renderPickedItems();
+    });
+}
+
+// ==========================================
+// RENDER RETURN REQUESTS
+// ==========================================
+
+function renderReturnRequests() {
+
+    if (!returnContainer) return;
+
+    returnContainer.innerHTML = "";
+
+    const returnRequests = assignedItems.filter(item =>
+        item.delivery_status === "Return Requested"
+    );
+
+    if (returnCount) {
+        returnCount.textContent = returnRequests.length;
+    }
+
+    if (returnRequests.length === 0) {
+
+        returnContainer.innerHTML = `
+            <div class="alert alert-info">
+                No return requests yet.
+            </div>
+        `;
+
+        return;
+    }
+
+    const wrapper = document.createElement("div");
+    wrapper.className = "card shadow-sm p-3";
+    wrapper.innerHTML = `
+        <div class="table-responsive">
+            <table class="table table-bordered table-hover align-middle text-center mb-0 agent-table">
+                <thead>
+                    <tr>
+                        <th>Order ID</th>
+                        <th>Image</th>
+                        <th>Product Name</th>
+                        <th>Customer</th>
+                        <th>Phone</th>
+                        <th>Address</th>
+                        <th>Return Reason</th>
+                        <th>Requested Date</th>
+                        <th>Status</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+    `;
+
+    const tbody = wrapper.querySelector("tbody");
+
+    returnRequests.forEach(item => {
+
+        const addressParts = [
+            item.address,
+            item.customer_city,
+            item.customer_pincode
+        ].filter(Boolean);
+        const fullAddress = addressParts.join(", ");
+
+        const requestedDate = item.status_updated_at
+            ? new Date(item.status_updated_at).toLocaleDateString()
+            : "-";
+
+        const row = document.createElement("tr");
+        row.innerHTML = `
+            <td class="fw-semibold">#${escapeHTML(item.order_id)}</td>
+            <td>
+                <img
+                    src="${escapeHTML(normalizeAgentMediaUrl(item.prod_path || ""))}"
+                    class="table-thumb"
+                    alt="Product"
+                    onerror="this.style.display='none'">
+            </td>
+            <td class="fw-semibold">${escapeHTML(item.product_name)}</td>
+            <td>${escapeHTML(item.customer_name || "Customer")}</td>
+            <td class="small">
+                ${item.customer_phone
+                    ? `<a href="tel:${escapeHTML(item.customer_phone)}" class="text-decoration-none fw-semibold">${escapeHTML(item.customer_phone)}</a>`
+                    : "-"}
+            </td>
+            <td class="text-start small" style="min-width: 180px;">${escapeHTML(fullAddress || "No address available")}</td>
+            <td class="text-start small" style="min-width: 150px;">${escapeHTML(item.return_reason || "Not specified")}</td>
+            <td class="small">${escapeHTML(requestedDate)}</td>
+            <td><span class="badge bg-danger status-label">Return Requested</span></td>
+            <td>
+                <button class="btn btn-outline-primary btn-sm px-3 mark-returned-btn">
+                    Mark as Returned
+                </button>
+            </td>
+        `;
+
+        const markReturnedBtn = row.querySelector(".mark-returned-btn");
+        markReturnedBtn.addEventListener("click", function() {
+            updateDeliveryStatus(item, "Returned", markReturnedBtn);
+        });
+
+        tbody.appendChild(row);
+    });
+
+    returnContainer.appendChild(wrapper);
 }
 
 // ==========================================
@@ -517,6 +863,7 @@ async function updateDeliveryStatus(item, newStatus, button) {
         return;
     }
 
+    const originalText = button.textContent;
     button.disabled = true;
     button.textContent = "Updating...";
 
@@ -547,7 +894,7 @@ async function updateDeliveryStatus(item, newStatus, button) {
             alert(data.msg || "Status update failed.");
 
             button.disabled = false;
-            button.textContent = "Update Status";
+            button.textContent = originalText;
 
             await getAssignedItems();
 
@@ -567,19 +914,11 @@ async function updateDeliveryStatus(item, newStatus, button) {
         alert("Server connection failed.");
 
         button.disabled = false;
-        button.textContent = "Update Status";
+        button.textContent = originalText;
 
         await getAssignedItems();
     }
 }
-
-// ==========================================
-// INITIALIZE DASHBOARD
-// ==========================================
-
-loadProfile();
-
-getAssignedItems();
 
 // ==========================================
 // AGENT NOTIFICATIONS - ASSIGNED ITEMS
@@ -712,19 +1051,31 @@ function displayAgentNotifications(data) {
             ? new Date(notification.created_at).toLocaleString()
             : "";
 
+        const isReturnRequest = String(notification.status || "")
+            .toLowerCase()
+            .includes("return");
+
+        const iconName = isReturnRequest
+            ? "assignment_return"
+            : "assignment_turned_in";
+
+        const iconColor = isReturnRequest ? "#ff9800" : "#4caf50";
+
+        const titleText = isReturnRequest ? "Return Request" : "New Assignment";
+
         const item = document.createElement("div");
 
         item.className = "agent-notification-item";
 
         item.innerHTML = `
             <span class="material-symbols-outlined notification-symbol"
-                  style="color:#4caf50;">
-                assignment_turned_in
+                  style="color:${iconColor};">
+                ${iconName}
             </span>
 
             <div class="agent-notification-text">
 
-                <strong>New Assignment</strong>
+                <strong>${titleText}</strong>
 
                 <p></p>
 
@@ -796,11 +1147,12 @@ document.addEventListener("click", function(event) {
 loadAgentNotifications(false);
 
 
-// Refresh notifications every 30 seconds
+// Refresh notifications and items every 30 seconds
 setInterval(() => {
 
     if (!agentNotificationOpen) {
         loadAgentNotifications(false);
+        getAssignedItems(true);
     }
 
 }, 30000);

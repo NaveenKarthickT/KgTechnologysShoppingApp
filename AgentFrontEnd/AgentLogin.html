@@ -3,327 +3,254 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link
-        href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
-        rel="stylesheet">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0&icon_names=storefront" />    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0&icon_names=moped_package" />
-    
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="AgentLogin.css">
-   
-    <title>Cheap-Buy</title>
+    <title>KG Technologys Shopping App | Delivery Agent</title>
 </head>
-<style>
-    .admin-page{
-        display: none;
-    }
-</style>
 <body>
-    <div class="text-center nav-cb mt-2 mb-2  p-4 d-flex flex-row justify-content-center align-items-center">
-        <h1 class="mb-0 nav-title">
-            <span class="material-symbols-outlined">
-                moped_package
-            </span>
-                Cheap<span class="text-primary">-Buy</span>
+    <header class="auth-header text-center nav-cb py-3 px-4 d-flex flex-wrap justify-content-center align-items-center gap-2">
+        <h1 class="mb-0 nav-title d-flex align-items-center gap-2">
+            <img src="../frontend/assets/kg-technologys-logo.png" alt="KG Technologys" style="height:36px; width:auto; border-radius:8px; background:#fff; padding:2px 6px;">
+            <span class="fs-5 fw-bold">KG Technologys <span class="text-primary">Shopping App</span></span>
         </h1>
-        <p class="mt-5 ms-3 mb-0 edu-font-moto text-secondary nav-tagline">
-            Delivery more, Earn faster!
+        <p class="mb-0 edu-font-moto text-secondary nav-tagline">
+            Deliver more, earn faster!
         </p>
-    </div>
-    <div class="login-box container card p-4 full-box mb-5">
-        <div class="row justify-content-center entire">
-            
-            <div class="left-box col-md-6">
-                
-                <div class="left-1">
-                    <div class="hero-content">
-        <span class="hero-badge">🚀 Delivery Partner</span>
-        <h2 class="hero-title edu-font">Deliver More with Cheap-Buy.</h2>
-        <p class="hero-sub edu-font-moto">
-            Join our delivery team and start earning with every delivery.
-        </p>
-        <button class="hero-btn">
-        <span class="material-symbols-outlined">
-            moped_package
-        </span>        
-         Start Your Delivery
-        </button>
-    </div>
-                </div>
-                <div class="left-2">
-                    <div class="row left-row">
+    </header>
 
-                        <div class="col-4">
-                            <img src="https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=800" class="w-100 product-img" alt="Shoe">
-                        </div>
-                        <div class="col-4">
-                            <img src="https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=800" class="w-100 product-img" alt="Shoe">
-                        </div>
-                        <div class="col-4">
-                            <img src="https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=800" class="w-100 product-img" alt="Shoe">
-                        </div>
+    <main class="auth-wrapper px-3 pb-4">
+        <div class="login-box container card p-0 full-box">
+            <div class="row g-0 justify-content-center entire">
 
+                <!-- LEFT HERO -->
+                <div class="left-box col-lg-6 d-none d-lg-flex">
+                    <div class="left-1">
+                        <div class="hero-content">
+                            <span class="hero-badge">Delivery Partner</span>
+                            <h2 class="hero-title edu-font">Deliver More with KG Technologys Shopping App.</h2>
+                            <p class="hero-sub edu-font-moto">
+                                View assigned pickups, update delivery statuses in real time, and manage customer returns seamlessly.
+                            </p>
+                            <div class="hero-highlights">
+                                <div class="hero-pill"><span class="material-symbols-outlined">inventory</span> Assigned Pickups</div>
+                                <div class="hero-pill"><span class="material-symbols-outlined">route</span> Live Status Updates</div>
+                                <div class="hero-pill"><span class="material-symbols-outlined">assignment_return</span> Return Pickups</div>
+                            </div>
+                            <button type="button" class="hero-btn" onclick="document.getElementById('email').focus()">
+                                <span class="material-symbols-outlined">local_shipping</span>
+                                Start Your Delivery
+                            </button>
+                        </div>
+                    </div>
+                    <div class="left-2">
+                        <div class="row left-row g-2">
+                            <div class="col-4">
+                                <div class="gallery-tile">
+                                    <img src="https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=800" class="product-img" alt="Shoes">
+                                </div>
+                            </div>
+                            <div class="col-4">
+                                <div class="gallery-tile">
+                                    <img src="https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=800" class="product-img" alt="Watches">
+                                </div>
+                            </div>
+                            <div class="col-4">
+                                <div class="gallery-tile">
+                                    <img src="https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=800" class="product-img" alt="Bags">
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 </div>
-                        
+
+                <!-- AGENT LOGIN -->
+                <div class="col-lg-6 right-box login-page" id="login-page">
+                    <div class="brand-mini edu-font">
+                        <img src="../frontend/assets/kg-technologys-logo.png" alt="KG Technologys" style="height:32px; width:auto; border-radius:6px; background:#fff; padding:2px 6px;">
+                        <span>KG Technologys <span class="text-primary">Shopping App</span></span>
+                    </div>
+
+                    <div class="dialog-box mt-4">
+                        <h4>Agent Sign In</h4>
+                        <p>Sign in to view and manage your deliveries</p>
+                    </div>
+
+                    <div class="error-msg" id="errormsg" role="alert"></div>
+
+                    <div class="login-form mt-3">
+                        <form onsubmit="event.preventDefault(); login();">
+                            <div class="mb-3">
+                                <label for="email" class="form-label">Email or Mobile Number <span class="text-danger">*</span></label>
+                                <input type="text" id="email" class="form-control" placeholder="Enter email or 10-digit mobile number" autocomplete="username">
+                            </div>
+
+                            <div class="mb-2">
+                                <label for="password" class="form-label">Password <span class="text-danger">*</span></label>
+                                <div class="password-field">
+                                    <input type="password" id="password" class="form-control" placeholder="Enter your password" autocomplete="current-password">
+                                    <button type="button" class="toggle-pass-btn" onclick="togglePassword('password', this)" aria-label="Show password">
+                                        <span class="material-symbols-outlined">visibility</span>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="text-end mb-3">
+                                <a href="#" class="auth-link small" onclick="forget_page(); return false;">Forgot Password?</a>
+                            </div>
+
+                            <button type="submit" class="btn btn-primary w-100 auth-submit-btn">
+                                Sign In to Agent Dashboard
+                            </button>
+                        </form>
+                    </div>
+
+                    <div class="auth-footer mt-4">
+                        <p class="mb-2">Don't have an agent account?
+                            <a href="#" class="auth-link fw-semibold" onclick="register(); return false;">Register here</a>
+                        </p>
+                        <div class="portal-links">
+                            <a href="../frontend/index.html" class="portal-chip">
+                                <span class="material-symbols-outlined">shopping_cart</span> Customer Portal
+                            </a>
+                            <a href="../sellerFrontEnd/sellerLoginPage.html" class="portal-chip">
+                                <span class="material-symbols-outlined">storefront</span> Seller Portal
+                            </a>
+                        </div>
+                    </div>
+
+                    <div class="demo-box mt-3">
+                        <span class="demo-label">Sample Agent</span>
+                        <div><code>naveen@gmail.com</code> &middot; Password: <code>1234</code></div>
+                    </div>
+                </div>
+
+                <!-- AGENT REGISTER -->
+                <div class="col-lg-6 right-box register-page" id="register-page">
+                    <div class="brand-mini edu-font">
+                        <img src="../frontend/assets/kg-technologys-logo.png" alt="KG Technologys" style="height:32px; width:auto; border-radius:6px; background:#fff; padding:2px 6px;">
+                        <span>KG Technologys <span class="text-primary">Shopping App</span></span>
+                    </div>
+
+                    <div class="dialog-box mt-4">
+                        <h4>Create Agent Account</h4>
+                        <p>Join KG Technologys Shopping App and earn with every delivery</p>
+                    </div>
+
+                    <div class="error-msg" id="reg-error-msg" role="alert"></div>
+
+                    <div class="register-form mt-3">
+                        <form onsubmit="event.preventDefault(); register_suc();">
+                            <div class="mb-3">
+                                <label for="reg-name" class="form-label">Agent / Agency Name <span class="text-danger">*</span></label>
+                                <input type="text" id="reg-name" class="form-control" placeholder="Enter your full name">
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="reg-email" class="form-label">Email Address <span class="text-danger">*</span></label>
+                                <input type="email" id="reg-email" class="form-control" placeholder="Enter your email">
+                            </div>
+
+                            <div class="row g-2">
+                                <div class="col-sm-6 mb-3">
+                                    <label for="reg-password" class="form-label">Password <span class="text-danger">*</span></label>
+                                    <div class="password-field">
+                                        <input type="password" id="reg-password" class="form-control" placeholder="Min 8 chars + symbol">
+                                        <button type="button" class="toggle-pass-btn" onclick="togglePassword('reg-password', this)" aria-label="Show password">
+                                            <span class="material-symbols-outlined">visibility</span>
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="col-sm-6 mb-3">
+                                    <label for="reg-confirm" class="form-label">Confirm Password <span class="text-danger">*</span></label>
+                                    <div class="password-field">
+                                        <input type="password" id="reg-confirm" class="form-control" placeholder="Re-enter password">
+                                        <button type="button" class="toggle-pass-btn" onclick="togglePassword('reg-confirm', this)" aria-label="Show password">
+                                            <span class="material-symbols-outlined">visibility</span>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="ph-no" class="form-label">Phone Number <span class="text-danger">*</span></label>
+                                <input type="tel" id="ph-no" class="form-control" placeholder="10-digit mobile number" maxlength="10">
+                            </div>
+
+                            <button type="submit" class="btn btn-primary w-100 auth-submit-btn">
+                                Register Agent Account
+                            </button>
+                        </form>
+                    </div>
+
+                    <div class="auth-footer mt-3">
+                        <p class="mb-0">Already registered?
+                            <a href="#" class="auth-link fw-semibold" onclick="loginpage(); return false;">Login here</a>
+                        </p>
+                    </div>
+                </div>
+
+                <!-- FORGOT PASSWORD -->
+                <div class="col-lg-6 right-box forgot-page" style="display: none;" id="fpage">
+                    <div class="brand-mini edu-font">
+                        <img src="../frontend/assets/kg-technologys-logo.png" alt="KG Technologys" style="height:32px; width:auto; border-radius:6px; background:#fff; padding:2px 6px;">
+                        <span>KG Technologys <span class="text-primary">Shopping App</span></span>
+                    </div>
+
+                    <div class="dialog-box mt-4">
+                        <h4>Reset Password</h4>
+                        <p>Enter your registered agent email and set a new password</p>
+                    </div>
+
+                    <div class="error-msg" id="rs-errormsg" role="alert"></div>
+
+                    <div class="forgot-form mt-3">
+                        <form onsubmit="event.preventDefault(); forgetpass();">
+                            <div class="mb-3">
+                                <label for="fmailid" class="form-label" id="rs-email">Email Address <span class="text-danger">*</span></label>
+                                <input type="email" id="fmailid" class="form-control" placeholder="Enter your registered email">
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="fpassword" class="form-label">New Password <span class="text-danger">*</span></label>
+                                <div class="password-field">
+                                    <input type="password" id="fpassword" class="form-control" placeholder="Enter your new password">
+                                    <button type="button" class="toggle-pass-btn" onclick="togglePassword('fpassword', this)" aria-label="Show password">
+                                        <span class="material-symbols-outlined">visibility</span>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="cpassword" class="form-label">Confirm Password <span class="text-danger">*</span></label>
+                                <div class="password-field">
+                                    <input type="password" id="cpassword" class="form-control" placeholder="Re-enter your new password">
+                                    <button type="button" class="toggle-pass-btn" onclick="togglePassword('cpassword', this)" aria-label="Show password">
+                                        <span class="material-symbols-outlined">visibility</span>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <button type="submit" class="btn btn-primary w-100 auth-submit-btn">
+                                Reset Password
+                            </button>
+                        </form>
+                    </div>
+
+                    <div class="auth-footer mt-4">
+                        <p class="mb-0">Remembered your password?
+                            <a href="#" class="auth-link fw-semibold" onclick="loginpage(); return false;">Back to Login</a>
+                        </p>
+                    </div>
+                </div>
+
             </div>
-            
-            <div class="col-md-5 right-box p-4 login-page" id="login-page">
-                <h1 class="edu-font">
-                    <span class="material-symbols-outlined">
-                        moped_package
-                    </span>
-                    cheap<span class="text-primary">buy</span>
-                </h1>
-                <div class="dialog-box mt-5">
-                    <h4>WELCOME BACK!</h4>
-                    
-                    <p><span class="ms-2"> </span> sign in to assist our delivery !</p>
-                </div>
-                <p class="text-danger error-msg" id="errormsg"><span>!</span></p>
-                <div class="login-form mt-3">
-                    <form>
-                        <div class="mb-3">
-                            <label for="email" class="form-label">Email Address 
-                             <span class="text-danger">*</span> :
-                            </label>
-                            
-                            <input type="email" id="email" class="form-control" placeholder="Enter your email">
-                        </div>
-
-                        <div class="mb-3">
-                            <label for="password" class="form-label">Password 
-                                <span class="text-danger">*</span>
-                                : </label>
-                            <input type="password" id="password" class="form-control" placeholder="Enter your password">
-                        </div>
-                       
-
-                        <div class="text-end mt-2 me-2 mb-2">
-                            <a href="#" class="text-decoration-none" onclick="forget_page()">Forgot Password?</a>
-                         </div>
-
-                        <button type="button" class="btn btn-primary w-100" onclick="login()">
-                            Login
-                        </button>
-
-                           
-                </form>
-                </div>
-                <div class="mt-4">
-                    <p>Dont have any account? <span >
-                        <a href="#" class="text-decoration-none" onclick="register()">register here!</a>
-                    </span></p>
-                </div>
-                 <div class="mt-1">
-                    <p>Do you want to login as seller?<span>
-                    <a href="../sellerFrontEnd/sellerLoginPage.html" class="text-decoration-none">click here!</a></span></p>
-                </div>
-                <div class="mt-1">
-                    <p>Do you want to login as user?<span>
-                    <a href="../frontend/index.html" class="text-decoration-none">click here!</a></span>
-                </div>
-                <div class="mt-3">
-                    <p class="text-secondary" >sample user : naveen@gmail.com
-                        <span><br></span>
-                        password : 1234
-                    </p>
-                    
-                </div>
-               
-            </div>
-            <div class="col-md-5 right-box p-4 register-page " id="register-page">
-                <h1 class="edu-font">
-                    <span class="material-symbols-outlined">
-                        storefront
-                    </span>
-                    cheap<span class="text-primary">buy</span>
-                </h1>
-                
-                <div class="dialog-box mt-5">
-                    <h4>CREATE AGENT ACCOUNT!</h4>
-            
-                    <p><span class="ms-2"> </span>Join Cheap-Buy and earn with every delivery.!</p>
-                </div>
-                <p class="text-danger error-msg" id="reg-error-msg"></p>
-                <div class="register-form mt-3">
-                    <form>
-                        <div class="mb-3">
-                            <label for="reg-name" class="form-label">Agency Name 
-                                <span class="text-danger">*</span>
-                                : </label>
-            
-                            <input type="text" id="reg-name" class="form-control" placeholder="Enter your full name">
-                        </div>
-            
-                        <div class="mb-3">
-                            <label for="reg-email" class="form-label">Email Address 
-                                <span class="text-danger">*</span>
-                                : </label>
-            
-                            <input type="email" id="reg-email" class="form-control" placeholder="Enter your email">
-                        </div>
-            
-                        <div class="mb-3">
-                            <label for="reg-password" class="form-label">Password 
-                                <span class="text-danger">*</span>
-                                : </label>
-                            <input type="password" id="reg-password" class="form-control" placeholder="Enter your password">
-                        </div>
-            
-                        <div class="mb-3">
-                            <label for="reg-confirm" class="form-label">Confirm Password 
-                                <span class="text-danger">*</span>
-                                : </label>
-                            <input type="password" id="reg-confirm" class="form-control" placeholder="Re-enter your password">
-                        </div>
-                        
-                        <div class="mb-3">
-                            <label for="ph-no" class="form-label">Phone No 
-                                <span class="text-danger">*</span>
-                                : </label>
-                            <input type="text" id="ph-no" class="form-control" placeholder="Enter your phone No">
-                        </div>
-            
-                        <div class="text-end mt-2 me-2 mb-2">
-                            <a href="#" class="text-decoration-none">Already have an account?</a>
-                        </div>
-            
-                        <button type="button" class="btn btn-primary w-100" onclick="register_suc()">
-                            Register
-                        </button>
-                    </form>
-                </div>
-                <div class="mt-4">
-                    <p>Already registered? <span>
-                            <a href="#" class="text-decoration-none" onclick="loginpage()">login here!</a>
-                        </span></p>
-                </div>
-                <div class="mt-3">
-                    <p class="text-secondary">sample user : naveen@gmail.com
-                        <span><br></span>
-                        password : naveen123
-                    </p>
-            
-                </div>
-            
-            </div>
-            <div class="col-md-5 right-box p-4 forgot-page" style="display: none;" id="fpage">
-                <h1 class="edu-font">
-                    <span class="material-symbols-outlined">
-                        storefront
-                    </span>
-                    cheap<span class="text-primary">buy</span>
-                </h1>
-                <div class="dialog-box mt-5">
-                    <h4>RESET PASSWORD!</h4>
-            
-                    <p><span class="ms-2"> </span> set your new password</p>
-                </div>
-                <p class="text-danger error-msg" id="rs-errormsg"></p>
-                <div class="forgot-form mt-3">
-                    <form>
-                        <div class="mb-3">
-                            <label for="forgot-newpass" class="form-label" id="rs-email">Mailid
-                                <span class="text-danger">*</span>
-                                : </label>
-            
-                            <input type="text" id="fmailid" class="form-control" placeholder="Enter your mailid">
-                        </div>
-
-
-
-
-                        <div class="mb-3">
-                            <label for="forgot-newpass" class="form-label">New Password 
-                                <span class="text-danger">*</span>
-                                : </label>
-            
-                            <input type="password" id="fpassword" class="form-control" placeholder="Enter your new password">
-                        </div>
-            
-                        <div class="mb-3">
-                            <label for="forgot-confirm" class="form-label">Confirm Password 
-                                <span class="text-danger">*</span>
-                                : </label>
-            
-                            <input type="password" id="cpassword" class="form-control"
-                                placeholder="Re-enter your new password">
-                        </div>
-            
-                        <div class="text-end mt-2 me-2 mb-2">
-                            <a href="#" class="text-decoration-none" onclick="loginpage()">Back to Login?</a>
-                        </div>
-            
-                        <button type="button" class="btn btn-primary w-100 " onclick="forgetpass()">
-                            Reset Password
-                        </button>
-                    </form>
-                </div>
-                <div class="mt-4">
-                    <p>Remembered your password? <span>
-                            <a href="#" class="text-decoration-none" onclick="loginpage()">login heree!</a>
-                        </span></p>
-                </div>
-            </div> 
-
-             <div class="col-md-5 right-box p-4 admin-login" id="admin-login" >
-        <h1 class="edu-font">
-            <span class="material-symbols-outlined">
-                shopping_cart
-            </span>
-            cheap<span class="text-primary">buy</span>
-        </h1>
-        <div class="dialog-box mt-5">
-            <h4>ADMIN LOGIN!</h4>
-
-            <p><span class="ms-2"> </span> sign in to admin panel</p>
         </div>
+    </main>
 
-        <div class="login-form mt-3" >
-            <form>
-                <div class="mb-3">
-                    <label for="admin-email" class="form-label">Email Address 
-                        <span class="text-danger">*</span>
-                        : </label>
-
-                    <input type="email" id="admin-email" class="form-control" placeholder="Enter admin email">
-                </div>
-
-                <div class="mb-3">
-                    <label for="admin-password" class="form-label">Password 
-                        <span class="text-danger">*</span>
-                        : </label>
-                    <input type="password" id="admin-password" class="form-control" placeholder="Enter admin password">
-                </div>
-
-                <div class="text-end mt-2 me-2 mb-2">
-                    <a href="#" class="text-decoration-none">Forgot Password?</a>
-                </div>
-
-                <button type="button" class="btn btn-primary w-100" onclick="adminLoginsuc()">
-                    Login
-                </button>
-            </form>
-        </div>
-        <div class="mt-4">
-            <p>Not an admin? <span>
-                <a href="index.html" class="text-decoration-none">user login heree!</a>
-            </span></p>
-        </div>
-        <div class="mt-3">
-            <p class="text-secondary">sample admin : admin@cheapbuy.com
-                <span><br></span>
-                password : admin123
-            </p>
-        </div>
-    </div>
-            
-        </div>
-    </div>
     <script src="AgentLogin.js"></script>
-    
 </body>
 </html>
