@@ -1,3 +1,28 @@
+const IS_LOCAL_HOST = typeof window !== "undefined" && ["localhost", "127.0.0.1", ""].includes(window.location.hostname);
+const API_BASE_URL = IS_LOCAL_HOST
+    ? `${API_BASE_URL}`
+    : "https://kgtechnologysshoppingapp-production.up.railway.app";
+
+(function bindCrossPortalLinks() {
+    if (IS_LOCAL_HOST || typeof document === "undefined") return;
+    const PORTAL_URLS = {
+        customer: "https://kgtechnologysshoppingapp-frontend.vercel.app/",
+        seller: "https://kgtechnologysshoppingapp-sellerfron.vercel.app/",
+        agent: "https://kgtechnologysshoppingapp-agentfront.vercel.app/"
+    };
+    const updateLinks = () => {
+        document.querySelectorAll("a[data-portal]").forEach(link => {
+            const target = PORTAL_URLS[link.dataset.portal];
+            if (target) link.href = target;
+        });
+    };
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", updateLinks);
+    } else {
+        updateLinks();
+    }
+})();
+
 
 // =====================================================
 // COMMON NAVIGATION - SINGLE PAGE
@@ -6,7 +31,7 @@
 function normalizeSellerMediaUrl(path) {
     if (!path) return "";
     const cleaned = String(path).replace(/\\/g, "/").replace(/^\/+/, "");
-    return `http://localhost:5000/${cleaned}`;
+    return `${API_BASE_URL}/${cleaned}`;
 }
 
 function escapeSellerHTML(value) {
@@ -98,7 +123,7 @@ async function loadDashboardOrderTables() {
     const email = localStorage.getItem("email");
     try {
         const response = await fetch(
-            `http://localhost:5000/seller/dashboardOrders?email=${encodeURIComponent(email)}`
+            `${API_BASE_URL}/seller/dashboardOrders?email=${encodeURIComponent(email)}`
         );
         const data = await response.json();
 
@@ -392,7 +417,7 @@ const businessLogo = localStorage.getItem("businessLogo");
 const logoElement = document.getElementById("business-logo");
 
 if (businessLogo && logoElement) {
-    logoElement.src = `http://localhost:5000/images/${businessLogo}`;
+    logoElement.src = `${API_BASE_URL}/images/${businessLogo}`;
     logoElement.style.display = "inline-block";
 }
 
@@ -401,7 +426,7 @@ const profilePhotoElement = document.getElementById("seller-profile-photo");
 const defaultProfileIcon = document.getElementById("default-profile-icon");
 
 if (profilePhoto && profilePhotoElement) {
-    profilePhotoElement.src = `http://localhost:5000/images/${profilePhoto}`;
+    profilePhotoElement.src = `${API_BASE_URL}/images/${profilePhoto}`;
     profilePhotoElement.style.display = "block";
     defaultProfileIcon.style.display = "none";
 
@@ -417,7 +442,7 @@ async function dname() {
 
     try {
         const response = await fetch(
-            `http://localhost:5000/seller/uname?email=${encodeURIComponent(email)}`
+            `${API_BASE_URL}/seller/uname?email=${encodeURIComponent(email)}`
         );
 
         if (!response.ok) throw new Error("Failed to fetch username");
@@ -529,13 +554,13 @@ async function showStockProducts(type) {
 
     if (type === "out") {
         title.textContent = "Out of Stock Products";
-        url = `http://localhost:5000/seller/oosCount?email=${encodeURIComponent(email)}`;
+        url = `${API_BASE_URL}/seller/oosCount?email=${encodeURIComponent(email)}`;
     } else if (type === "low") {
         title.textContent = "Low Stock Products";
-        url = `http://localhost:5000/seller/lowCount?email=${encodeURIComponent(email)}`;
+        url = `${API_BASE_URL}/seller/lowCount?email=${encodeURIComponent(email)}`;
     } else if (type === "available") {
         title.textContent = "Available Products";
-        url = `http://localhost:5000/seller/availableCount?email=${encodeURIComponent(email)}`;
+        url = `${API_BASE_URL}/seller/availableCount?email=${encodeURIComponent(email)}`;
         option.textContent = "Available Quantity";
         showQuantity = true;
     }
@@ -621,7 +646,7 @@ async function addQuantity(productId) {
 
     try {
         const response = await fetch(
-            `http://localhost:5000/seller/addQuantity?email=${encodeURIComponent(email)}&id=${productId}&quan=${quantity}`
+            `${API_BASE_URL}/seller/addQuantity?email=${encodeURIComponent(email)}&id=${productId}&quan=${quantity}`
         );
 
         const data = await response.json();
@@ -658,7 +683,7 @@ async function loadRevenue(elementId, endpoint) {
 
     try {
         const response = await fetch(
-            `http://localhost:5000/seller/${endpoint}?email=${encodeURIComponent(email)}`
+            `${API_BASE_URL}/seller/${endpoint}?email=${encodeURIComponent(email)}`
         );
 
         if (!response.ok) throw new Error("Revenue fetch failed");
@@ -692,10 +717,10 @@ async function loadStockCounts() {
 
     try {
         const [outResponse, lowResponse, availResponse, prodResponse] = await Promise.all([
-            fetch(`http://localhost:5000/seller/oosCount?email=${encodeURIComponent(email)}`),
-            fetch(`http://localhost:5000/seller/lowCount?email=${encodeURIComponent(email)}`),
-            fetch(`http://localhost:5000/seller/availableCount?email=${encodeURIComponent(email)}`),
-            fetch(`http://localhost:5000/seller/products?email=${encodeURIComponent(email)}`)
+            fetch(`${API_BASE_URL}/seller/oosCount?email=${encodeURIComponent(email)}`),
+            fetch(`${API_BASE_URL}/seller/lowCount?email=${encodeURIComponent(email)}`),
+            fetch(`${API_BASE_URL}/seller/availableCount?email=${encodeURIComponent(email)}`),
+            fetch(`${API_BASE_URL}/seller/products?email=${encodeURIComponent(email)}`)
         ]);
 
         const [outData, lowData, availData, prodData] = await Promise.all([
@@ -747,7 +772,7 @@ async function loadTopSellingProducts() {
 
     try {
         const response = await fetch(
-            `http://localhost:5000/seller/topSellingProducts?email=${encodeURIComponent(email)}`
+            `${API_BASE_URL}/seller/topSellingProducts?email=${encodeURIComponent(email)}`
         );
 
         if (!response.ok) throw new Error("Failed to load top selling products");
@@ -797,7 +822,7 @@ async function loadProductReport() {
         const email = localStorage.getItem("email");
 
         const response = await fetch(
-            `http://localhost:5000/seller/prodReport?email=${encodeURIComponent(email)}`
+            `${API_BASE_URL}/seller/prodReport?email=${encodeURIComponent(email)}`
         );
 
         if (!response.ok) throw new Error("Failed to load product report");
@@ -903,7 +928,7 @@ async function loadRevenueChart() {
 
     try {
         const response = await fetch(
-            `http://localhost:5000/seller/chartRevenue?email=${encodeURIComponent(email)}`
+            `${API_BASE_URL}/seller/chartRevenue?email=${encodeURIComponent(email)}`
         );
 
         if (!response.ok) throw new Error("Revenue chart fetch failed");
@@ -985,7 +1010,7 @@ async function loadTopSellingChart() {
 
     try {
         const response = await fetch(
-            `http://localhost:5000/seller/topSellingProducts?email=${encodeURIComponent(email)}`
+            `${API_BASE_URL}/seller/topSellingProducts?email=${encodeURIComponent(email)}`
         );
 
         if (!response.ok) throw new Error("Failed to load top selling products");
@@ -1137,7 +1162,7 @@ async function addproducts() {
     formData.append("availQuan", availQuan);
 
     try {
-        const response = await fetch("http://localhost:5000/uploadphotos", {
+        const response = await fetch(`${API_BASE_URL}/uploadphotos`, {
             method: "POST",
             body: formData
         });
@@ -1405,7 +1430,7 @@ async function displayProducts() {
 
     try {
         const response = await fetch(
-            `http://localhost:5000/seller/products?email=${encodeURIComponent(email)}`
+            `${API_BASE_URL}/seller/products?email=${encodeURIComponent(email)}`
         );
 
         if (!response.ok) throw new Error("Failed to load products");
@@ -1468,7 +1493,7 @@ async function change() {
     }
 
     try {
-        const response = await fetch("http://localhost:5000/editProducts", {
+        const response = await fetch(`${API_BASE_URL}/editProducts`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
@@ -1514,7 +1539,7 @@ async function getRecentOrders() {
 
     try {
         const response = await fetch(
-            `http://localhost:5000/checkAddressSeller?email=${encodeURIComponent(email)}`
+            `${API_BASE_URL}/checkAddressSeller?email=${encodeURIComponent(email)}`
         );
 
         if (!response.ok) throw new Error("Failed to load orders");
@@ -1615,9 +1640,9 @@ async function search() {
         let url;
 
         if (!edate) {
-            url = `http://localhost:5000/seller/Filterorderstart?email=${encodeURIComponent(email)}&startDate=${encodeURIComponent(sdate)}`;
+            url = `${API_BASE_URL}/seller/Filterorderstart?email=${encodeURIComponent(email)}&startDate=${encodeURIComponent(sdate)}`;
         } else {
-            url = `http://localhost:5000/seller/Filterorder?email=${encodeURIComponent(email)}&startDate=${encodeURIComponent(sdate)}&endDate=${encodeURIComponent(edate)}`;
+            url = `${API_BASE_URL}/seller/Filterorder?email=${encodeURIComponent(email)}&startDate=${encodeURIComponent(sdate)}&endDate=${encodeURIComponent(edate)}`;
         }
 
         const response = await fetch(url);
@@ -1708,7 +1733,7 @@ async function loadAssignedItems() {
     try {
 
         const response = await fetch(
-            `http://localhost:5000/agent/assigneditems?email=${encodeURIComponent(email)}`
+            `${API_BASE_URL}/agent/assigneditems?email=${encodeURIComponent(email)}`
         );
 
         if (!response.ok) {
@@ -1812,7 +1837,7 @@ async function loadAgentList() {
     const agentNames = document.getElementById("agent_names");
     agentNames.innerHTML = '<option value="">Select an agent</option>';
 
-    const response = await fetch("http://localhost:5000/agent/allUser");
+    const response = await fetch(`${API_BASE_URL}/agent/allUser`);
     const data = await response.json();
 
     if (!response.ok) throw new Error(data.msg || "Failed to load agents");
@@ -1880,7 +1905,7 @@ async function assign() {
 
         try {
             const response = await fetch(
-                "http://localhost:5000/agent/updateAssignedAgent",
+                `${API_BASE_URL}/agent/updateAssignedAgent`,
                 {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
@@ -1924,7 +1949,7 @@ async function assign() {
     }
 
     try {
-        const response = await fetch("http://localhost:5000/agent/assignitems", {
+        const response = await fetch(`${API_BASE_URL}/agent/assignitems`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
@@ -1945,7 +1970,7 @@ async function assign() {
         }
 
         await fetch(
-            `http://localhost:5000/updateStatus?email=${encodeURIComponent(uemail)}&prod=${encodeURIComponent(productName)}&orderId=${encodeURIComponent(order_id)}`
+            `${API_BASE_URL}/updateStatus?email=${encodeURIComponent(uemail)}&prod=${encodeURIComponent(productName)}&orderId=${encodeURIComponent(order_id)}`
         );
 
         alert(data.msg || "Agent assigned successfully");
@@ -1983,7 +2008,7 @@ async function openUpdateProfile() {
 
     try {
         const response = await fetch(
-            `http://localhost:5000/seller/user?email=${encodeURIComponent(email)}`
+            `${API_BASE_URL}/seller/user?email=${encodeURIComponent(email)}`
         );
 
         if (!response.ok) throw new Error("Failed to load seller details");
@@ -1999,7 +2024,7 @@ async function openUpdateProfile() {
         const logoPreview = document.getElementById("updateBusinessLogoPreview");
 
         if (data.profile_photo) {
-            profilePreview.src = `http://localhost:5000/images/${data.profile_photo}`;
+            profilePreview.src = `${API_BASE_URL}/images/${data.profile_photo}`;
             profilePreview.style.display = "block";
         } else {
             profilePreview.src = "";
@@ -2007,7 +2032,7 @@ async function openUpdateProfile() {
         }
 
         if (data.business_logo) {
-            logoPreview.src = `http://localhost:5000/images/${data.business_logo}`;
+            logoPreview.src = `${API_BASE_URL}/images/${data.business_logo}`;
             logoPreview.style.display = "block";
         } else {
             logoPreview.src = "";
@@ -2082,7 +2107,7 @@ updateProfileForm.addEventListener("submit", async function (event) {
     message.className = "text-secondary mt-2";
 
     try {
-        const response = await fetch("http://localhost:5000/seller/updateProfile", {
+        const response = await fetch(`${API_BASE_URL}/seller/updateProfile`, {
             method: "POST",
             body: formData
         });
@@ -2104,13 +2129,13 @@ updateProfileForm.addEventListener("submit", async function (event) {
         businessNameElement.textContent = updatedBusinessName;
 
         if (data.profile_photo) {
-            profilePhotoElement.src = `http://localhost:5000/images/${data.profile_photo}`;
+            profilePhotoElement.src = `${API_BASE_URL}/images/${data.profile_photo}`;
             profilePhotoElement.style.display = "block";
             defaultProfileIcon.style.display = "none";
         }
 
         if (data.business_logo) {
-            logoElement.src = `http://localhost:5000/images/${data.business_logo}`;
+            logoElement.src = `${API_BASE_URL}/images/${data.business_logo}`;
             logoElement.style.display = "inline-block";
         }
 
@@ -2162,7 +2187,7 @@ async function loadSellerNotifications(markAsSeen = false) {
     try {
 
         const response = await fetch(
-            `http://localhost:5000/notifications?email=${encodeURIComponent(sellerNotificationEmail)}`
+            `${API_BASE_URL}/notifications?email=${encodeURIComponent(sellerNotificationEmail)}`
         );
 
         if (!response.ok) {
@@ -2185,7 +2210,7 @@ async function loadSellerNotifications(markAsSeen = false) {
             const notificationIds = data.map(notification => notification.id);
 
             const seenResponse = await fetch(
-                "http://localhost:5000/notifications/markSeen",
+                `${API_BASE_URL}/notifications/markSeen`,
                 {
                     method: "POST",
                     headers: {

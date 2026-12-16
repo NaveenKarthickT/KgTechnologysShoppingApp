@@ -1,3 +1,28 @@
+const IS_LOCAL_HOST = typeof window !== "undefined" && ["localhost", "127.0.0.1", ""].includes(window.location.hostname);
+const API_BASE_URL = IS_LOCAL_HOST
+    ? `${API_BASE_URL}`
+    : "https://kgtechnologysshoppingapp-production.up.railway.app";
+
+(function bindCrossPortalLinks() {
+    if (IS_LOCAL_HOST || typeof document === "undefined") return;
+    const PORTAL_URLS = {
+        customer: "https://kgtechnologysshoppingapp-frontend.vercel.app/",
+        seller: "https://kgtechnologysshoppingapp-sellerfron.vercel.app/",
+        agent: "https://kgtechnologysshoppingapp-agentfront.vercel.app/"
+    };
+    const updateLinks = () => {
+        document.querySelectorAll("a[data-portal]").forEach(link => {
+            const target = PORTAL_URLS[link.dataset.portal];
+            if (target) link.href = target;
+        });
+    };
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", updateLinks);
+    } else {
+        updateLinks();
+    }
+})();
+
 const login_page = document.getElementById("login-page");
 const register_page = document.getElementById("register-page");
 const fpage = document.getElementById("fpage");
@@ -66,13 +91,13 @@ async function mergeGuestCartOnLogin(userEmail, userName) {
     if (!Array.isArray(guestCart) || !guestCart.length) return;
 
     try {
-        const existingRes = await fetch(`http://localhost:5000/cart?email=${encodeURIComponent(userEmail)}`);
+        const existingRes = await fetch(`${API_BASE_URL}/cart?email=${encodeURIComponent(userEmail)}`);
         const existingItems = existingRes.ok ? await existingRes.json() : [];
         const existingNames = new Set((existingItems || []).map(i => i.name));
 
         for (const item of guestCart) {
             if (!item?.name || existingNames.has(item.name)) continue;
-            await fetch("http://localhost:5000/cart", {
+            await fetch(`${API_BASE_URL}/cart`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
@@ -83,7 +108,7 @@ async function mergeGuestCartOnLogin(userEmail, userName) {
                     cartCount: Number(item.quantity) || 1
                 })
             });
-            await fetch(`http://localhost:5000/addquan?email=${encodeURIComponent(userEmail)}`, {
+            await fetch(`${API_BASE_URL}/addquan?email=${encodeURIComponent(userEmail)}`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" }
             });
@@ -110,7 +135,7 @@ async function login() {
     }
 
     try {
-        const response = await fetch(`http://localhost:5000/user?email=${encodeURIComponent(email)}`);
+        const response = await fetch(`${API_BASE_URL}/user?email=${encodeURIComponent(email)}`);
         const data = await response.json();
 
         if (response.ok) {
@@ -174,7 +199,7 @@ async function register_suc() {
     }
 
     try {
-        const userpresent = await fetch("http://localhost:5000/userexist");
+        const userpresent = await fetch(`${API_BASE_URL}/userexist`);
         const data = await userpresent.json();
 
         if (
@@ -191,7 +216,7 @@ async function register_suc() {
         formData.append("pass", password);
         formData.append("cartCount", 0);
 
-        const response = await fetch("http://localhost:5000/register", {
+        const response = await fetch(`${API_BASE_URL}/register`, {
             method: "POST",
             body: formData
         });
@@ -241,7 +266,7 @@ async function forgetpass() {
     }
 
     try {
-        const response = await fetch("http://localhost:5000/forgetpass", {
+        const response = await fetch(`${API_BASE_URL}/forgetpass`, {
             method: "POST",
             headers: {
                 "Content-Type": "application/json"

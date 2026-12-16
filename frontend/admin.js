@@ -1,4 +1,7 @@
-const API = "http://localhost:5000";
+const IS_LOCAL_HOST = typeof window !== "undefined" && ["localhost", "127.0.0.1", ""].includes(window.location.hostname);
+const API = IS_LOCAL_HOST
+    ? "http://localhost:5000"
+    : "https://kgtechnologysshoppingapp-production.up.railway.app";
 
 function escapeAdminHTML(value) {
     return String(value ?? "").replace(/[&<>"']/g, char => ({

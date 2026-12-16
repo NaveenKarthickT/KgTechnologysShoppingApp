@@ -1,3 +1,28 @@
+const IS_LOCAL_HOST = typeof window !== "undefined" && ["localhost", "127.0.0.1", ""].includes(window.location.hostname);
+const API_BASE_URL = IS_LOCAL_HOST
+    ? `${API_BASE_URL}`
+    : "https://kgtechnologysshoppingapp-production.up.railway.app";
+
+(function bindCrossPortalLinks() {
+    if (IS_LOCAL_HOST || typeof document === "undefined") return;
+    const PORTAL_URLS = {
+        customer: "https://kgtechnologysshoppingapp-frontend.vercel.app/",
+        seller: "https://kgtechnologysshoppingapp-sellerfron.vercel.app/",
+        agent: "https://kgtechnologysshoppingapp-agentfront.vercel.app/"
+    };
+    const updateLinks = () => {
+        document.querySelectorAll("a[data-portal]").forEach(link => {
+            const target = PORTAL_URLS[link.dataset.portal];
+            if (target) link.href = target;
+        });
+    };
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", updateLinks);
+    } else {
+        updateLinks();
+    }
+})();
+
 // =========================================
 // LOGIN.JS - PRODUCTS, WISHLIST AND CART
 // =========================================
@@ -91,7 +116,7 @@ function initGuestModeUI() {
 function normalizeAssetUrl(path) {
     if (!path) return "";
     const cleaned = String(path).replace(/\\/g, "/").replace(/^\/+/, "");
-    return `http://localhost:5000/${cleaned}`;
+    return `${API_BASE_URL}/${cleaned}`;
 }
 
 function setActiveNav(activeId) {
@@ -147,7 +172,7 @@ async function getCartCount() {
     try {
 
         const response = await fetch(
-            `http://localhost:5000/user?email=${encodeURIComponent(receivedEmail)}`
+            `${API_BASE_URL}/user?email=${encodeURIComponent(receivedEmail)}`
         );
 
         const data = await response.json();
@@ -593,7 +618,7 @@ async function addProductToCart(product, quantity) {
     try {
 
         const exists = await fetch(
-            `http://localhost:5000/cart?email=${encodeURIComponent(email)}`
+            `${API_BASE_URL}/cart?email=${encodeURIComponent(email)}`
         );
 
         if (!exists.ok) {
@@ -612,7 +637,7 @@ async function addProductToCart(product, quantity) {
 
         }
 
-        const response = await fetch("http://localhost:5000/cart", {
+        const response = await fetch(`${API_BASE_URL}/cart`, {
 
             method: "POST",
 
@@ -649,7 +674,7 @@ async function addProductToCart(product, quantity) {
         }
 
         await fetch(
-            `http://localhost:5000/addquan?email=${encodeURIComponent(email)}`,
+            `${API_BASE_URL}/addquan?email=${encodeURIComponent(email)}`,
             {
                 method: "POST",
 
@@ -741,7 +766,7 @@ async function getProducts() {
 
     try {
 
-        const response = await fetch("http://localhost:5000/products");
+        const response = await fetch(`${API_BASE_URL}/products`);
 
         const data = await response.json();
 
@@ -1244,7 +1269,7 @@ async function loadProductReviews(productId) {
     try {
 
         const response = await fetch(
-            `http://localhost:5000/products/${encodeURIComponent(productId)}/reviews`
+            `${API_BASE_URL}/products/${encodeURIComponent(productId)}/reviews`
         );
 
         const reviews = await response.json();
@@ -1281,7 +1306,7 @@ async function loadProductReviews(productId) {
 
                 ${review.image ? `
                     <div class="review-image">
-                        <img src="http://localhost:5000/images/${encodeURIComponent(review.image)}"
+                        <img src="${API_BASE_URL}/images/${encodeURIComponent(review.image)}"
                              alt="Customer uploaded product image">
                     </div>
                 ` : ""}
@@ -1374,7 +1399,7 @@ async function submitProductReview() {
 
         }
 
-        const response = await fetch("http://localhost:5000/reviews", {
+        const response = await fetch(`${API_BASE_URL}/reviews`, {
 
             method: "POST",
 
@@ -1472,7 +1497,7 @@ async function loadWishlistIds() {
     try {
 
         const response = await fetch(
-            `http://localhost:5000/wishlist?email=${encodeURIComponent(email)}`
+            `${API_BASE_URL}/wishlist?email=${encodeURIComponent(email)}`
         );
 
         if (!response.ok) {
@@ -1516,7 +1541,7 @@ async function toggleWishlist(productId, button) {
         if (isAdded) {
 
             response = await fetch(
-                `http://localhost:5000/wishlist/${productId}?email=${encodeURIComponent(email)}`,
+                `${API_BASE_URL}/wishlist/${productId}?email=${encodeURIComponent(email)}`,
                 {
                     method: "DELETE"
                 }
@@ -1524,7 +1549,7 @@ async function toggleWishlist(productId, button) {
 
         } else {
 
-            response = await fetch("http://localhost:5000/wishlist", {
+            response = await fetch(`${API_BASE_URL}/wishlist`, {
 
                 method: "POST",
 
@@ -1586,7 +1611,7 @@ async function loadWishlist() {
     try {
 
         const response = await fetch(
-            `http://localhost:5000/wishlist?email=${encodeURIComponent(email)}`
+            `${API_BASE_URL}/wishlist?email=${encodeURIComponent(email)}`
         );
 
         const products = await response.json();
@@ -1681,7 +1706,7 @@ async function removeWishlist(productId) {
     try {
 
         const response = await fetch(
-            `http://localhost:5000/wishlist/${productId}?email=${encodeURIComponent(email)}`,
+            `${API_BASE_URL}/wishlist/${productId}?email=${encodeURIComponent(email)}`,
             {
                 method: "DELETE"
             }
@@ -1738,7 +1763,7 @@ async function loadCartProducts() {
             data = getGuestCart();
         } else {
             const response = await fetch(
-                `http://localhost:5000/cart?email=${encodeURIComponent(email)}`
+                `${API_BASE_URL}/cart?email=${encodeURIComponent(email)}`
             );
 
             data = await response.json();
@@ -1857,7 +1882,7 @@ async function getPriceDetails() {
             data = getGuestCart();
         } else {
             const response = await fetch(
-                `http://localhost:5000/cart?email=${encodeURIComponent(email)}`
+                `${API_BASE_URL}/cart?email=${encodeURIComponent(email)}`
             );
 
             data = await response.json();
@@ -1965,7 +1990,7 @@ async function msgdisplay() {
             data = getGuestCart();
         } else {
             const response = await fetch(
-                `http://localhost:5000/cart?email=${encodeURIComponent(receivedEmail)}`
+                `${API_BASE_URL}/cart?email=${encodeURIComponent(receivedEmail)}`
             );
 
             data = await response.json();
@@ -2026,7 +2051,7 @@ async function deletecart(btn) {
 
     try {
 
-        const response = await fetch("http://localhost:5000/deletecart", {
+        const response = await fetch(`${API_BASE_URL}/deletecart`, {
 
             method: "POST",
 
@@ -2055,7 +2080,7 @@ async function deletecart(btn) {
 
         // Update cart quantity
         await fetch(
-            `http://localhost:5000/delquan?email=${encodeURIComponent(receivedEmail)}`,
+            `${API_BASE_URL}/delquan?email=${encodeURIComponent(receivedEmail)}`,
             {
                 method: "POST",
                 headers: {
@@ -2160,7 +2185,7 @@ async function loadAddresses() {
     if (!email) return [];
 
     const response = await fetch(
-        `http://localhost:5000/addresses?email=${encodeURIComponent(email)}`
+        `${API_BASE_URL}/addresses?email=${encodeURIComponent(email)}`
     );
     const data = await response.json();
 
@@ -2413,7 +2438,7 @@ async function deleteAddress(id) {
 
     try {
         const response = await fetch(
-            `http://localhost:5000/addresses/${encodeURIComponent(id)}?email=${encodeURIComponent(email)}`,
+            `${API_BASE_URL}/addresses/${encodeURIComponent(id)}?email=${encodeURIComponent(email)}`,
             { method: "DELETE" }
         );
         const data = await response.json();
@@ -2485,7 +2510,7 @@ async function saveAddress() {
 
     try {
 
-        const response = await fetch("http://localhost:5000/addAddress", {
+        const response = await fetch(`${API_BASE_URL}/addAddress`, {
 
             method: "POST",
 
@@ -2586,7 +2611,7 @@ async function updateAddress() {
 
     try {
 
-        const response = await fetch("http://localhost:5000/updateAddress", {
+        const response = await fetch(`${API_BASE_URL}/updateAddress`, {
 
             method: "POST",
 
@@ -2781,7 +2806,7 @@ async function placeOrder() {
         }
 
         const cartResponse = await fetch(
-            `http://localhost:5000/cart?email=${encodeURIComponent(email)}`
+            `${API_BASE_URL}/cart?email=${encodeURIComponent(email)}`
         );
 
         if (!cartResponse.ok) {
@@ -2802,7 +2827,7 @@ async function placeOrder() {
 
         }
 
-        const response = await fetch("http://localhost:5000/seller/order", {
+        const response = await fetch(`${API_BASE_URL}/seller/order`, {
 
             method: "POST",
 
@@ -2830,7 +2855,7 @@ async function placeOrder() {
         }
 
         const delQuanRes = await fetch(
-            "http://localhost:5000/seller/decreaseQuan",
+            `${API_BASE_URL}/seller/decreaseQuan`,
             {
                 method: "POST",
 
@@ -2963,7 +2988,7 @@ async function openProfileModal() {
     try {
 
         const response = await fetch(
-            `http://localhost:5000/profile?email=${encodeURIComponent(email)}`
+            `${API_BASE_URL}/profile?email=${encodeURIComponent(email)}`
         );
 
         const data = await response.json();
@@ -2997,7 +3022,7 @@ profilePhotoInput.value = "";
 if (data.profile_photo) {
 
     profilePhotoPreview.src =
-        `http://localhost:5000/${data.profile_photo.replace(/\\/g, "/")}`;
+        `${API_BASE_URL}/${data.profile_photo.replace(/\\/g, "/")}`;
 
     profilePhotoPreview.style.display = "block";
 
@@ -3139,7 +3164,7 @@ document.getElementById("profileForm").addEventListener("submit", async function
             formData.append("profilePhoto", photo);
         }
 
-        const response = await fetch("http://localhost:5000/updateProfile", {
+        const response = await fetch(`${API_BASE_URL}/updateProfile`, {
 
             method: "POST",
 
@@ -3204,7 +3229,7 @@ function displayProfilePhoto() {
             .replace(/\\/g, "/")
             .replace(/^\/+/, "");
 
-        profileImg.src = `http://localhost:5000/${photoPath}`;
+        profileImg.src = `${API_BASE_URL}/${photoPath}`;
 
         profileImg.style.display = "block";
 
@@ -3254,7 +3279,7 @@ async function fetchNotifications() {
     try {
 
         const response = await fetch(
-            `http://localhost:5000/notifications?email=${encodeURIComponent(notificationEmail)}`
+            `${API_BASE_URL}/notifications?email=${encodeURIComponent(notificationEmail)}`
         );
 
         const data = await response.json();
@@ -3348,7 +3373,7 @@ async function markNotificationsSeen() {
     try {
 
         const response = await fetch(
-            "http://localhost:5000/notifications/markSeen",
+            `${API_BASE_URL}/notifications/markSeen`,
             {
                 method: "POST",
 
@@ -3497,7 +3522,7 @@ async function saveRecentlyViewed(productId) {
     try {
 
         const response = await fetch(
-            "http://localhost:5000/recentlyViewed",
+            `${API_BASE_URL}/recentlyViewed`,
             {
                 method: "POST",
 
@@ -3560,7 +3585,7 @@ async function loadRecentlyViewed() {
                 .filter(Boolean);
         } else {
             const response = await fetch(
-                `http://localhost:5000/recentlyViewed?email=${encodeURIComponent(email)}`
+                `${API_BASE_URL}/recentlyViewed?email=${encodeURIComponent(email)}`
             );
 
             products = await response.json();
@@ -4008,7 +4033,7 @@ async function displayOrders() {
     try {
 
         const response = await fetch(
-            `http://localhost:5000/getOrders?email=${encodeURIComponent(email)}`
+            `${API_BASE_URL}/getOrders?email=${encodeURIComponent(email)}`
         );
 
         const data = await response.json();
@@ -4049,7 +4074,7 @@ async function cancelOrder(button) {
 
     try {
 
-        const response = await fetch("http://localhost:5000/cancelOrder", {
+        const response = await fetch(`${API_BASE_URL}/cancelOrder`, {
             method: "POST",
             headers: {
                 "Content-Type": "application/json"
@@ -4170,7 +4195,7 @@ document.getElementById("returnReasonForm")?.addEventListener("submit", async fu
     if (submitBtn) submitBtn.disabled = true;
 
     try {
-        const response = await fetch("http://localhost:5000/returnOrder", {
+        const response = await fetch(`${API_BASE_URL}/returnOrder`, {
             method: "POST",
             headers: {
                 "Content-Type": "application/json"
@@ -4244,7 +4269,7 @@ async function openTracking(button) {
     try {
 
         const response = await fetch(
-            `http://localhost:5000/getOrdersStatus?email=${encodeURIComponent(email)}&orderId=${encodeURIComponent(orderId)}`
+            `${API_BASE_URL}/getOrdersStatus?email=${encodeURIComponent(email)}&orderId=${encodeURIComponent(orderId)}`
         );
 
         const data = await response.json();

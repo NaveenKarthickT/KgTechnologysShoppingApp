@@ -86,8 +86,8 @@
                 <div class="account-section">
                     <div class="account-profile" onclick="toggleAccountPopup()">
                         <span class="material-symbols-outlined">account_circle</span>
-                        <img id="userProfilePhoto" src="http://localhost:5000/profilePhotos/default.png"
-                            class="user-profile-photo" alt="Profile">
+                        <img id="userProfilePhoto" src=""
+                            class="user-profile-photo" alt="Profile" style="display:none;">
                         <span id="username" class="text-secondary fw-semibold"></span>
                     </div>
 
@@ -934,8 +934,8 @@
                 <div class="col-6 col-md-4">
                     <h6 class="fw-bold text-white mb-2">Partner Portals &amp; Perks</h6>
                     <ul class="list-unstyled small footer-links mb-2">
-                        <li><a href="../sellerFrontEnd/sellerLoginPage.html">Sell on KG Technologys Shopping App</a></li>
-                        <li><a href="../AgentFrontEnd/AgentLogin.html">Delivery Partner Portal</a></li>
+                        <li><a href="../sellerFrontEnd/sellerLoginPage.html" data-portal="seller">Sell on KG Technologys Shopping App</a></li>
+                        <li><a href="../AgentFrontEnd/AgentLogin.html" data-portal="agent">Delivery Partner Portal</a></li>
                     </ul>
                     <div class="small text-warning fw-semibold">Extra 10% Instant Off on UPI, Cards &amp; Net Banking</div>
                 </div>

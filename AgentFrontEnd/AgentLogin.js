@@ -1,3 +1,28 @@
+const IS_LOCAL_HOST = typeof window !== "undefined" && ["localhost", "127.0.0.1", ""].includes(window.location.hostname);
+const API_BASE_URL = IS_LOCAL_HOST
+    ? `${API_BASE_URL}`
+    : "https://kgtechnologysshoppingapp-production.up.railway.app";
+
+(function bindCrossPortalLinks() {
+    if (IS_LOCAL_HOST || typeof document === "undefined") return;
+    const PORTAL_URLS = {
+        customer: "https://kgtechnologysshoppingapp-frontend.vercel.app/",
+        seller: "https://kgtechnologysshoppingapp-sellerfron.vercel.app/",
+        agent: "https://kgtechnologysshoppingapp-agentfront.vercel.app/"
+    };
+    const updateLinks = () => {
+        document.querySelectorAll("a[data-portal]").forEach(link => {
+            const target = PORTAL_URLS[link.dataset.portal];
+            if (target) link.href = target;
+        });
+    };
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", updateLinks);
+    } else {
+        updateLinks();
+    }
+})();
+
 const login_page = document.getElementById("login-page");
 const register_page = document.getElementById("register-page");
 const fpage = document.getElementById("fpage");
@@ -73,7 +98,7 @@ async function login() {
     }
 
     try {
-        const response = await fetch(`http://localhost:5000/agent/user?email=${encodeURIComponent(email)}`);
+        const response = await fetch(`${API_BASE_URL}/agent/user?email=${encodeURIComponent(email)}`);
         const data = await response.json();
 
         if (response.ok) {
@@ -146,7 +171,7 @@ async function register_suc() {
     }
 
     try {
-        const userpresent = await fetch("http://localhost:5000/agent/userexist");
+        const userpresent = await fetch(`${API_BASE_URL}/agent/userexist`);
         const data = await userpresent.json();
 
         const visited = !Array.isArray(data) || !data.some(element => element.email === email);
@@ -156,7 +181,7 @@ async function register_suc() {
             return;
         }
 
-        const response = await fetch("http://localhost:5000/agent/register", {
+        const response = await fetch(`${API_BASE_URL}/agent/register`, {
             method: "POST",
             headers: {
                 "Content-Type": "application/json"
@@ -206,7 +231,7 @@ async function forgetpass() {
     }
 
     try {
-        const response = await fetch("http://localhost:5000/agent/forgetpass", {
+        const response = await fetch(`${API_BASE_URL}/agent/forgetpass`, {
             method: "POST",
             headers: {
                 "Content-Type": "application/json"

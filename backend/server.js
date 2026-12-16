@@ -3,8 +3,12 @@ import cors from "cors";
 import db from "./db.js";
 import multer from "multer";
 import seller from "./seller.js";
-import agent from "./Agent.js"
+import agent from "./Agent.js";
 import path from "path";
+import fs from "fs";
+
+fs.mkdirSync("images", { recursive: true });
+fs.mkdirSync("profilePhotos", { recursive: true });
 
 const app = express();
 app.use("/images", express.static("images"));
@@ -1854,6 +1858,7 @@ app.post("/admin/approveProduct", (req, res) => {
 app.get('/', (req, res) => {
     res.send('KgTechnologysShoppingApp Backend is Running!');
 });
-app.listen(5000, () => {
-    console.log("running");
+const PORT = process.env.PORT || 5000;
+app.listen(PORT, "0.0.0.0", () => {
+    console.log(`Server running on port ${PORT}`);
 });
