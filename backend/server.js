@@ -1851,6 +1851,9 @@ app.post("/admin/approveProduct", (req, res) => {
     );
 });
 
+app.get('/', (req, res) => {
+    res.send('KgTechnologysShoppingApp Backend is Running!');
+});
 app.listen(5000, () => {
     console.log("running");
 });
