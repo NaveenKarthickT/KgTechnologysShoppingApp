@@ -202,6 +202,11 @@ async function register_suc() {
         const userpresent = await fetch(`${API_BASE_URL}/userexist`);
         const data = await userpresent.json();
 
+        if (!userpresent.ok) {
+            showAuthError("reg-error-msg", data.msg || "Unable to verify user. Please try again.");
+            return;
+        }
+
         if (
             Array.isArray(data) &&
             data.some(element => element.email === email || element.phone === email)

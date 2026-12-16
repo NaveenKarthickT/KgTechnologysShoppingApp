@@ -11,9 +11,37 @@ fs.mkdirSync("images", { recursive: true });
 fs.mkdirSync("profilePhotos", { recursive: true });
 
 const app = express();
+const ALLOWED_ORIGINS = new Set([
+    "https://kgtechnologysshoppingapp-frontend.vercel.app",
+    "https://kgtechnologysshoppingapp-sellerfron.vercel.app",
+    "https://kgtechnologysshoppingapp-agentfront.vercel.app",
+    "http://localhost:5500",
+    "http://127.0.0.1:5500",
+    "http://localhost:5000",
+    "http://127.0.0.1:5000",
+    "http://localhost:3000",
+    "http://127.0.0.1:3000"
+]);
+
+app.use((req, res, next) => {
+    const origin = req.headers.origin;
+    if (!origin || ALLOWED_ORIGINS.has(origin) || origin.endsWith(".vercel.app")) {
+        res.header("Access-Control-Allow-Origin", origin || "*");
+    } else {
+        res.header("Access-Control-Allow-Origin", "*");
+    }
+    res.header("Vary", "Origin");
+    res.header("Access-Control-Allow-Methods", "GET,POST,PUT,PATCH,DELETE,OPTIONS");
+    res.header("Access-Control-Allow-Headers", "Content-Type, Authorization");
+    if (req.method === "OPTIONS") {
+        return res.sendStatus(204);
+    }
+    next();
+});
+
+app.use(cors());
 app.use("/images", express.static("images"));
 app.use('/profilePhotos', express.static('profilePhotos'));
-app.use(cors());
 
 app.use(express.json());
 const upload = multer({ dest: "images/" });
@@ -1858,6 +1886,25 @@ app.post("/admin/approveProduct", (req, res) => {
 app.get('/', (req, res) => {
     res.send('KgTechnologysShoppingApp Backend is Running!');
 });
+
+app.get('/health', (req, res) => {
+    db.query("SELECT 1 AS ok", (err) => {
+        if (err) {
+            return res.status(500).json({
+                ok: false,
+                db: "disconnected",
+                error: err.code || err.message || "Connection failed"
+            });
+        }
+        res.json({ ok: true, db: "connected" });
+    });
+});
+
+app.use((err, req, res, _next) => {
+    console.error("Unhandled Express error:", err);
+    res.status(err?.status || 500).json({ msg: err?.message || "Internal server error" });
+});
+
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, "0.0.0.0", () => {
     console.log(`Server running on port ${PORT}`);
